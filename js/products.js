@@ -50,8 +50,13 @@ async function loadProductsFromSheet() {
         newArrival: String(r.newArrival).toLowerCase() === 'true'
       }));
 
-    if (products.length > 0) {
-      localStorage.setItem('touchwt_products_v2', JSON.stringify(products));
+   if (products.length > 0) {
+      const oldData = localStorage.getItem('touchwt_products_v2');
+      const newData = JSON.stringify(products);
+      localStorage.setItem('touchwt_products_v2', newData);
+      if (!oldData || oldData === '[]') {
+        location.reload();
+      }
       return products;
     }
   } catch (err) {
