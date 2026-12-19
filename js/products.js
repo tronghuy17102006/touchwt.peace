@@ -40,9 +40,10 @@ async function loadProductsFromSheet() {
         material: r.material || '',
         care: r.care || '',
         images: r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [],
-        colors: r.colors
-          ? r.colors.split(',').map(c => {
+       colors: r.colors
+          ? r.colors.split(',').map((c, i) => {
               const name = c.trim();
+              const imgs = r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [];
               const colorMap = {
                 'Trắng': '#FFFFFF',
                 'Đen': '#222222',
@@ -57,9 +58,14 @@ async function loadProductsFromSheet() {
                 'Xám': '#9E9E9E',
                 'Nâu': '#8D6E63'
               };
-              return { name, code: colorMap[name] || '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } };
+              return {
+                name,
+                code: colorMap[name] || '#E8DFD0',
+                image: imgs[i] || imgs[0] || '',
+                stock: { S: 10, M: 10, L: 10, XL: 10 }
+              };
             })
-          : [{ name: 'Mặc định', code: '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } }],
+          : [{ name: 'Mặc định', code: '#E8DFD0', image: '', stock: { S: 10, M: 10, L: 10, XL: 10 } }],
         sizes: r.sizes ? r.sizes.split(',').map(s => s.trim()).filter(Boolean) : ['S', 'M', 'L', 'XL'],
         badge: r.badge ? r.badge.trim() : null,
         featured: String(r.featured).toLowerCase() === 'true',
