@@ -1,13 +1,26 @@
-// Danang Store - Product Data & Management
-// Products are stored in localStorage for admin control
+// touchwt.peace - Product, Post & User Data Management
+// Data is stored in localStorage for admin control
+
+const CATEGORY_NAMES = {
+  'do-ngu-nu': 'Đồ ngủ nữ',
+  'do-ngu-nam': 'Đồ ngủ nam',
+  'do-ngu-doi': 'Đồ ngủ đôi',
+  'bo-suu-tap': 'Bộ sưu tập',
+  'set-qua-tang': 'Set quà tặng',
+  'ao-nu': 'Áo nữ',
+  'quan-nu': 'Quần nữ',
+  'vay-dam': 'Váy & Đầm',
+  'ao-khoac': 'Áo khoác',
+  'phu-kien': 'Phụ kiện'
+};
 
 const DEFAULT_PRODUCTS = [
   {
     id: 1,
     name: "Áo sơ mi trắng cổ điển",
     sku: "DN-ASM-001",
-    category: "ao-nu",
-    categoryName: "Áo nữ",
+    category: "do-ngu-nu",
+    categoryName: "Đồ ngủ nữ",
     price: 349000,
     comparePrice: 429000,
     description: "Áo sơ mi trắng form rộng, chất liệu cotton mềm mại, dễ phối đồ. Phù hợp đi học, đi làm và dạo phố. Thiết kế tối giản theo phong cách Hàn Quốc.",
@@ -31,8 +44,8 @@ const DEFAULT_PRODUCTS = [
     id: 2,
     name: "Váy liền body màu be",
     sku: "DN-VAY-002",
-    category: "vay-dam",
-    categoryName: "Váy & Đầm",
+    category: "bo-suu-tap",
+    categoryName: "Bộ sưu tập",
     price: 459000,
     comparePrice: null,
     description: "Váy liền body ôm nhẹ, chất liệu thun co giãn tốt, tôn dáng. Màu be thanh lịch, dễ mặc từ công sở đến cà phê cuối tuần.",
@@ -56,8 +69,8 @@ const DEFAULT_PRODUCTS = [
     id: 3,
     name: "Quần jean ống rộng",
     sku: "DN-QUAN-003",
-    category: "quan-nu",
-    categoryName: "Quần nữ",
+    category: "do-ngu-nam",
+    categoryName: "Đồ ngủ nam",
     price: 399000,
     comparePrice: 499000,
     description: "Quần jean ống rộng form baggy, chất denim mềm, không co rút. Kiểu dáng năng động, phù hợp sinh viên và dân văn phòng trẻ.",
@@ -81,8 +94,8 @@ const DEFAULT_PRODUCTS = [
     id: 4,
     name: "Áo khoác blazer mỏng",
     sku: "DN-AK-004",
-    category: "ao-khoac",
-    categoryName: "Áo khoác",
+    category: "do-ngu-doi",
+    categoryName: "Đồ ngủ đôi",
     price: 589000,
     comparePrice: null,
     description: "Áo khoác blazer mỏng form suông, chất liệu linen pha, thoáng mát. Phối được với nhiều trang phục từ công sở đến dạo phố.",
@@ -106,8 +119,8 @@ const DEFAULT_PRODUCTS = [
     id: 5,
     name: "Áo thun basic cổ tròn",
     sku: "DN-AT-005",
-    category: "ao-nu",
-    categoryName: "Áo nữ",
+    category: "do-ngu-nu",
+    categoryName: "Đồ ngủ nữ",
     price: 189000,
     comparePrice: 249000,
     description: "Áo thun basic chất cotton 100%, form vừa phải, mềm mại. Màu sắc trung tính dễ phối, phù hợp mặc hàng ngày.",
@@ -132,8 +145,8 @@ const DEFAULT_PRODUCTS = [
     id: 6,
     name: "Váy maxi hoa nhẹ",
     sku: "DN-VAY-006",
-    category: "vay-dam",
-    categoryName: "Váy & Đầm",
+    category: "bo-suu-tap",
+    categoryName: "Bộ sưu tập",
     price: 529000,
     comparePrice: null,
     description: "Váy maxi họa tiết hoa nhẹ nhàng, chất voan mềm bay. Form rộng thoải mái, lý tưởng cho những ngày cuối tuần hoặc đi chơi.",
@@ -156,8 +169,8 @@ const DEFAULT_PRODUCTS = [
     id: 7,
     name: "Túi xách da nhỏ",
     sku: "DN-PK-007",
-    category: "phu-kien",
-    categoryName: "Phụ kiện",
+    category: "set-qua-tang",
+    categoryName: "Set quà tặng",
     price: 299000,
     comparePrice: 379000,
     description: "Túi xách da nhỏ gọn, thiết kế tối giản. Có thể đeo vai hoặc cầm tay. Phù hợp đi làm và dạo phố.",
@@ -182,8 +195,8 @@ const DEFAULT_PRODUCTS = [
     id: 8,
     name: "Áo len cổ lọ mỏng",
     sku: "DN-AO-008",
-    category: "ao-nu",
-    categoryName: "Áo nữ",
+    category: "do-ngu-nu",
+    categoryName: "Đồ ngủ nữ",
     price: 279000,
     comparePrice: null,
     description: "Áo len cổ lọ mỏng, chất liệu mềm mại, giữ ấm nhẹ. Dễ layer với áo khoác, phù hợp mùa se lạnh.",
@@ -205,7 +218,28 @@ const DEFAULT_PRODUCTS = [
   }
 ];
 
-// Initialize products from localStorage or default
+const DEFAULT_POSTS = [
+  {
+    id: 1,
+    title: "Gợi ý set đồ ngủ Noel 2026 ấm áp và tinh tế",
+    date: "19/12/2026",
+    image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=600&h=400&fit=crop",
+    excerpt: "Khám phá những mẫu đồ ngủ đôi và set quà tặng Giáng sinh mang phong cách Hàn Quốc tối giản.",
+    link: "shop.html?category=do-ngu-doi"
+  }
+];
+
+const DEFAULT_USERS = [
+  {
+    id: 1,
+    name: "Admin Chính",
+    username: "admin",
+    password: "123",
+    role: "admin"
+  }
+];
+
+// ========== PRODUCTS ==========
 function getProducts() {
   const stored = localStorage.getItem('danang_products');
   if (stored) {
@@ -227,6 +261,43 @@ function getProductById(id) {
   return getProducts().find(p => p.id === parseInt(id));
 }
 
+// ========== BLOG POSTS ==========
+function getPosts() {
+  const stored = localStorage.getItem('touchwt_posts');
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return DEFAULT_POSTS;
+    }
+  }
+  localStorage.setItem('touchwt_posts', JSON.stringify(DEFAULT_POSTS));
+  return DEFAULT_POSTS;
+}
+
+function savePosts(posts) {
+  localStorage.setItem('touchwt_posts', JSON.stringify(posts));
+}
+
+// ========== ADMIN USERS ==========
+function getUsers() {
+  const stored = localStorage.getItem('touchwt_users');
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return DEFAULT_USERS;
+    }
+  }
+  localStorage.setItem('touchwt_users', JSON.stringify(DEFAULT_USERS));
+  return DEFAULT_USERS;
+}
+
+function saveUsers(users) {
+  localStorage.setItem('touchwt_users', JSON.stringify(users));
+}
+
+// ========== UTILS ==========
 function formatPrice(price) {
   return new Intl.NumberFormat('vi-VN').format(price) + '₫';
 }
@@ -247,7 +318,7 @@ function addToCart(productId, color, size, quantity = 1) {
   if (!product) return false;
 
   const cart = getCart();
-  const existing = cart.find(item => 
+  const existing = cart.find(item =>
     item.productId === productId && item.color === color && item.size === size
   );
 
