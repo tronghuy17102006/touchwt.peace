@@ -16,7 +16,7 @@ const CATEGORY_NAMES = {
 
 const DEFAULT_PRODUCTS = [];
 // ========== KẾT NỐI GOOGLE SHEETS ==========
-const SHEET_ID = '1B6NqoWE_2KxHWzzloduOZIwkj6CFMoPyYFZeEJK38Bg';
+const SHEET_ID = '1B6NqoWE_2KxHWzzloduOZlwkj6CFMoPyYFZeEJK38Bg';
 const SHEET_TAB = 'Trang tính1';
 
 async function loadProductsFromSheet() {
