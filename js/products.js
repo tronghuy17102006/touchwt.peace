@@ -39,7 +39,7 @@ const DEFAULT_USERS = [
 
 // ========== PRODUCTS ==========
 function getProducts() {
-  const stored = localStorage.getItem('danang_products');
+  const stored = localStorage.getItem('touchwt_products_v2');
   if (stored) {
     try {
       return JSON.parse(stored);
@@ -47,12 +47,12 @@ function getProducts() {
       return DEFAULT_PRODUCTS;
     }
   }
-  localStorage.setItem('danang_products', JSON.stringify(DEFAULT_PRODUCTS));
+  localStorage.setItem('touchwt_products_v2', JSON.stringify(DEFAULT_PRODUCTS));
   return DEFAULT_PRODUCTS;
 }
 
 function saveProducts(products) {
-  localStorage.setItem('danang_products', JSON.stringify(products));
+  localStorage.setItem('touchwt_products_v2', JSON.stringify(products));
 }
 
 function getProductById(id) {
