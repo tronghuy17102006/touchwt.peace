@@ -14,7 +14,53 @@ const CATEGORY_NAMES = {
   'phu-kien': 'Phụ kiện'
 };
 
-const DEFAULT_PRODUCTS = 
+const DEFAULT_PRODUCTS = [];
+// ========== KẾT NỐI GOOGLE SHEETS ==========
+const SHEET_ID = '1B6NqoWE_2KxHWzzloduOZIwkj6CFMoPyYFZeEJK38Bg';
+const SHEET_TAB = 'Trang tính1';
+
+async function loadProductsFromSheet() {
+  try {
+    const url = `https://opensheet.elk.sh/${SHEET_ID}/${encodeURIComponent(SHEET_TAB)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Không tải được dữ liệu từ Sheet');
+    const rows = await res.json();
+
+    const products = rows
+      .filter(r => r.name && r.price)
+      .map((r, index) => ({
+        id: parseInt(r.id) || (index + 1),
+        name: r.name.trim(),
+        sku: r.sku || `TW-${index + 1}`,
+        category: (r.category || 'do-ngu-nu').trim(),
+        categoryName: (r.categoryName || CATEGORY_NAMES[r.category] || 'Đồ ngủ nữ').trim(),
+        price: parseInt(String(r.price).replace(/\D/g, '')) || 0,
+        comparePrice: r.comparePrice ? parseInt(String(r.comparePrice).replace(/\D/g, '')) : null,
+        description: r.description || '',
+        material: r.material || '',
+        care: r.care || '',
+        images: r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [],
+        colors: r.colors
+          ? r.colors.split(',').map(c => ({ name: c.trim(), code: '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } }))
+          : [{ name: 'Mặc định', code: '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } }],
+        sizes: r.sizes ? r.sizes.split(',').map(s => s.trim()).filter(Boolean) : ['S', 'M', 'L', 'XL'],
+        badge: r.badge ? r.badge.trim() : null,
+        featured: String(r.featured).toLowerCase() === 'true',
+        bestseller: String(r.bestseller).toLowerCase() === 'true',
+        newArrival: String(r.newArrival).toLowerCase() === 'true'
+      }));
+
+    if (products.length > 0) {
+      localStorage.setItem('touchwt_products_v2', JSON.stringify(products));
+      return products;
+    }
+  } catch (err) {
+    console.error('Lỗi tải Google Sheet:', err);
+  }
+  return null;
+}
+
+loadProductsFromSheet();
 const DEFAULT_POSTS = [
   {
     id: 1,
