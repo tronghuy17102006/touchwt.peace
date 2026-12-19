@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initSearch();
   initPopups();
-  
+
   // Page-specific init
   const page = document.body.dataset.page;
   if (page === 'home') initHome();
@@ -36,21 +36,27 @@ function initSearch() {
 
 // ========== HOME ==========
 function initHome() {
-  renderProductGrid('#featured-products', getProducts().filter(p => p.featured).slice(0, 4));
-  renderProductGrid('#bestsellers', getProducts().filter(p => p.bestseller).slice(0, 4));
-  renderProductGrid('#new-arrivals', getProducts().filter(p => p.newArrival).slice(0, 4));
-  renderProductGrid('#sale-products', getProducts().filter(p => p.badge === 'sale').slice(0, 4));
+  const products = [...getProducts()].reverse();
+  renderProductGrid('#featured-products', products.filter(p => p.featured).slice(0, 8));
+  renderProductGrid('#bestsellers', products.filter(p => p.bestseller).slice(0, 8));
+  renderProductGrid('#new-arrivals', products.filter(p => p.newArrival).slice(0, 8));
+  renderProductGrid('#sale-products', products.filter(p => p.badge === 'sale').slice(0, 8));
 }
 
 function renderProductGrid(selector, products) {
   const container = document.querySelector(selector);
   if (!container) return;
-  
+
+  if (!products.length) {
+    container.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--gray);padding:32px 0;">Chưa có sản phẩm nào.</p>';
+    return;
+  }
+
   container.innerHTML = products.map(p => `
     <div class="product-card">
       <div class="product-image">
         <a href="product.html?id=${p.id}">
-          <img src="${p.images[0]}" alt="${p.name}" loading="lazy">
+          <img src="${(p.images && p.images[0]) || ''}" alt="${p.name}" loading="lazy">
         </a>
         ${p.badge ? `<span class="product-badge ${p.badge}">${p.badge === 'sale' ? 'Giảm giá' : 'Mới'}</span>` : ''}
         <div class="product-actions">
@@ -60,7 +66,7 @@ function renderProductGrid(selector, products) {
         </div>
       </div>
       <div class="product-info">
-        <div class="product-category">${p.categoryName}</div>
+        <div class="product-category">${p.categoryName || ''}</div>
         <a href="product.html?id=${p.id}" class="product-name">${p.name}</a>
         <div class="product-price">
           <span class="price-current">${formatPrice(p.price)}</span>
@@ -74,28 +80,39 @@ function renderProductGrid(selector, products) {
 function quickAdd(productId) {
   const product = getProductById(productId);
   if (!product) return;
-  const color = product.colors[0].name;
-  const size = product.sizes[0];
+  const color = (product.colors && product.colors[0]) ? product.colors[0].name : 'Mặc định';
+  const size = (product.sizes && product.sizes[0]) ? product.sizes[0] : 'One Size';
   addToCart(productId, color, size, 1);
 }
 
 // ========== SHOP ==========
+let currentShopProducts = [];
+
 function initShop() {
   const params = new URLSearchParams(window.location.search);
-  let products = getProducts();
-  
+  let products = [...getProducts()].reverse();
+
   // Filter by category
   const cat = params.get('category');
   if (cat) {
-    products = products.filter(p => p.category === cat);
+    if (cat === 'do-ngu') {
+      products = products.filter(p => ['do-ngu-nu', 'do-ngu-nam', 'do-ngu-doi'].includes(p.category));
+    } else if (cat === 'khuyen-mai') {
+      products = products.filter(p => p.badge === 'sale');
+    } else {
+      products = products.filter(p => p.category === cat);
+    }
+
     const title = document.querySelector('.page-header h1');
     if (title) {
       const names = {
+        'do-ngu': 'Đồ ngủ',
         'do-ngu-nu': 'Đồ ngủ nữ',
         'do-ngu-nam': 'Đồ ngủ nam',
         'do-ngu-doi': 'Đồ ngủ đôi',
         'bo-suu-tap': 'Bộ sưu tập',
         'set-qua-tang': 'Set quà tặng',
+        'khuyen-mai': 'Khuyến mãi',
         'ao-nu': 'Áo nữ',
         'quan-nu': 'Quần nữ',
         'vay-dam': 'Váy & Đầm',
@@ -105,31 +122,33 @@ function initShop() {
       title.textContent = names[cat] || 'Cửa hàng';
     }
   }
-  
+
   // Search
   const search = params.get('search');
   if (search) {
-    products = products.filter(p => 
-      p.name.toLowerCase().includes(search.toLowerCase()) ||
-      (p.description || '').toLowerCase().includes(search.toLowerCase())
+    const q = search.toLowerCase();
+    products = products.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      (p.description || '').toLowerCase().includes(q) ||
+      (p.sku || '').toLowerCase().includes(q)
     );
+    const title = document.querySelector('.page-header h1');
+    if (title) title.textContent = `Kết quả: "${search}"`;
   }
-  
+
+  currentShopProducts = products;
+
   // Sort
   const sortSelect = document.getElementById('sort-select');
   if (sortSelect) {
     sortSelect.addEventListener('change', () => {
-      renderShopProducts(sortProducts(products, sortSelect.value));
+      renderShopProducts(sortProducts(currentShopProducts, sortSelect.value));
     });
   }
-  
+
   // Filters
   setupFilters(products);
   renderShopProducts(products);
-  
-  // Result count
-  const countEl = document.getElementById('product-count');
-  if (countEl) countEl.textContent = products.length;
 }
 
 function sortProducts(products, sort) {
@@ -137,4 +156,333 @@ function sortProducts(products, sort) {
   switch (sort) {
     case 'price-asc': return arr.sort((a, b) => a.price - b.price);
     case 'price-desc': return arr.sort((a, b) => b.price - a.price);
-    case 'newest': return arr.sort((a, b) => (b.newArrival ? 1 : 0) -
+    case 'newest': return arr.sort((a, b) => (b.newArrival ? 1 : 0) - (a.newArrival ? 1 : 0));
+    case 'bestseller': return arr.sort((a, b) => (b.bestseller ? 1 : 0) - (a.bestseller ? 1 : 0));
+    default: return arr;
+  }
+}
+
+function setupFilters(baseProducts) {
+  const applyAllFilters = () => {
+    let filtered = [...baseProducts];
+
+    // Price filter
+    const selectedPrices = Array.from(document.querySelectorAll('input[name="price"]:checked')).map(el => el.value);
+    if (selectedPrices.length) {
+      filtered = filtered.filter(p => {
+        return selectedPrices.some(range => {
+          if (range === '0-300') return p.price < 300000;
+          if (range === '300-500') return p.price >= 300000 && p.price <= 500000;
+          if (range === '500+') return p.price > 500000;
+          return true;
+        });
+      });
+    }
+
+    // Color filter
+    const activeColors = Array.from(document.querySelectorAll('.filters .color-swatch.active')).map(el => el.dataset.color);
+    if (activeColors.length) {
+      filtered = filtered.filter(p =>
+        (p.colors || []).some(c => activeColors.includes(c.name))
+      );
+    }
+
+    // Size filter
+    const selectedSizes = Array.from(document.querySelectorAll('input[name="size"]:checked')).map(el => el.value);
+    if (selectedSizes.length) {
+      filtered = filtered.filter(p =>
+        (p.sizes || []).some(s => selectedSizes.includes(s))
+      );
+    }
+
+    currentShopProducts = filtered;
+    const sortSelect = document.getElementById('sort-select');
+    const sorted = sortSelect ? sortProducts(filtered, sortSelect.value) : filtered;
+    renderShopProducts(sorted);
+  };
+
+  document.querySelectorAll('input[name="price"], input[name="size"]').forEach(el => {
+    el.addEventListener('change', applyAllFilters);
+  });
+
+  document.querySelectorAll('.filters .color-swatch').forEach(el => {
+    el.addEventListener('click', () => {
+      el.classList.toggle('active');
+      applyAllFilters();
+    });
+  });
+}
+
+function renderShopProducts(products) {
+  const container = document.getElementById('shop-products');
+  const countEl = document.getElementById('product-count');
+  if (countEl) countEl.textContent = products.length;
+  if (!container) return;
+
+  if (!products.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h2>Không tìm thấy sản phẩm</h2>
+        <p>Thử chọn danh mục khác hoặc xóa bộ lọc để xem thêm sản phẩm.</p>
+        <a href="shop.html" class="btn btn-primary">Xem tất cả</a>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="product-grid" style="grid-template-columns: repeat(3, 1fr);">
+      ${products.map(p => `
+        <div class="product-card">
+          <div class="product-image">
+            <a href="product.html?id=${p.id}">
+              <img src="${(p.images && p.images[0]) || ''}" alt="${p.name}" loading="lazy">
+            </a>
+            ${p.badge ? `<span class="product-badge ${p.badge}">${p.badge === 'sale' ? 'Giảm giá' : 'Mới'}</span>` : ''}
+            <div class="product-actions">
+              <button onclick="quickAdd(${p.id})" title="Thêm vào giỏ">
+                <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="product-info">
+            <div class="product-category">${p.categoryName || ''}</div>
+            <a href="product.html?id=${p.id}" class="product-name">${p.name}</a>
+            <div class="product-price">
+              <span class="price-current">${formatPrice(p.price)}</span>
+              ${p.comparePrice ? `<span class="price-original">${formatPrice(p.comparePrice)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ========== PRODUCT DETAIL ==========
+function initProductDetail() {
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  const product = id ? getProductById(id) : getProducts()[0];
+  if (!product) return;
+
+  document.title = `${product.name} | touchwt.peace`;
+  document.getElementById('product-name').textContent = product.name;
+  document.getElementById('product-sku').textContent = `Mã SP: ${product.sku || ''}`;
+  document.getElementById('product-material').textContent = product.material || 'Cotton cao cấp';
+  document.getElementById('product-care').textContent = product.care || 'Giặt máy nhẹ, không tẩy';
+  document.getElementById('product-desc').textContent = product.description || '';
+
+  const priceEl = document.getElementById('product-price');
+  priceEl.innerHTML = `
+    <span class="price-current">${formatPrice(product.price)}</span>
+    ${product.comparePrice ? `<span class="price-original">${formatPrice(product.comparePrice)}</span>` : ''}
+  `;
+
+  // Gallery
+  const images = (product.images && product.images.length) ? product.images : [''];
+  const mainImg = document.getElementById('main-image');
+  const thumbsEl = document.getElementById('gallery-thumbs');
+  mainImg.src = images[0];
+  thumbsEl.innerHTML = images.map((src, i) => `
+    <img src="${src}" class="${i === 0 ? 'active' : ''}" onclick="selectImage(this, '${src}')" alt="Ảnh ${i + 1}">
+  `).join('');
+
+  // Colors
+  let selectedColor = (product.colors && product.colors[0]) ? product.colors[0].name : 'Mặc định';
+  const colorEl = document.getElementById('color-options');
+  colorEl.innerHTML = (product.colors || []).map((c, i) => `
+    <div class="color-swatch ${i === 0 ? 'active' : ''}"
+         style="background:${c.code || '#E8DFD0'};border:1px solid #ddd"
+         title="${c.name}"
+         data-color="${c.name}"></div>
+  `).join('');
+  colorEl.querySelectorAll('.color-swatch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      colorEl.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      sw.classList.add('active');
+      selectedColor = sw.dataset.color;
+    });
+  });
+
+  // Sizes
+  const sizes = (product.sizes && product.sizes.length) ? product.sizes : ['One Size'];
+  let selectedSize = sizes[0];
+  const sizeEl = document.getElementById('size-options');
+  sizeEl.innerHTML = sizes.map((s, i) => `
+    <button type="button" class="size-btn ${i === 0 ? 'active' : ''}" data-size="${s}">${s}</button>
+  `).join('');
+  sizeEl.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sizeEl.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedSize = btn.dataset.size;
+    });
+  });
+
+  // Buttons
+  document.getElementById('add-to-cart').addEventListener('click', () => {
+    const qty = parseInt(document.getElementById('quantity').value) || 1;
+    addToCart(product.id, selectedColor, selectedSize, qty);
+  });
+
+  document.getElementById('buy-now').addEventListener('click', () => {
+    const qty = parseInt(document.getElementById('quantity').value) || 1;
+    addToCart(product.id, selectedColor, selectedSize, qty);
+    window.location.href = 'cart.html';
+  });
+
+  // Related products
+  const related = getProducts().filter(p => p.id !== product.id).slice(0, 4);
+  renderProductGrid('#related-products', related);
+}
+
+function selectImage(thumb, src) {
+  document.getElementById('main-image').src = src;
+  document.querySelectorAll('#gallery-thumbs img').forEach(img => img.classList.remove('active'));
+  thumb.classList.add('active');
+}
+
+function changeQty(delta) {
+  const input = document.getElementById('quantity');
+  if (!input) return;
+  let val = parseInt(input.value) + delta;
+  if (val < 1) val = 1;
+  input.value = val;
+}
+
+// ========== CART ==========
+let cartDiscount = 0;
+
+function initCart() {
+  renderCart();
+
+  const applyBtn = document.getElementById('apply-coupon');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const code = document.getElementById('coupon-code').value.trim();
+      const msgEl = document.getElementById('coupon-message');
+      const subtotal = getCartTotal();
+      const res = applyPromo(code, subtotal);
+      if (res.valid) {
+        cartDiscount = res.discount || 0;
+        msgEl.style.color = 'var(--success)';
+        msgEl.textContent = res.message;
+      } else {
+        cartDiscount = 0;
+        msgEl.style.color = '#c44';
+        msgEl.textContent = res.message;
+      }
+      renderCartSummary();
+    });
+  }
+
+  const checkoutBtn = document.getElementById('checkout-btn');
+  if (checkoutBtn) {
+    checkoutBtn.addEventListener('click', () => {
+      if (!getCart().length) {
+        showToast('Giỏ hàng đang trống!');
+        return;
+      }
+      alert('Đặt hàng thành công! Cảm ơn bạn đã mua sắm tại touchwt.peace.');
+      saveCart([]);
+      cartDiscount = 0;
+      renderCart();
+    });
+  }
+}
+
+function renderCart() {
+  const cart = getCart();
+  const container = document.getElementById('cart-items');
+  if (!container) return;
+
+  if (!cart.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <h2>Giỏ hàng của bạn đang trống</h2>
+        <p>Khám phá thêm những sản phẩm mới nhất tại cửa hàng.</p>
+        <a href="shop.html" class="btn btn-primary">Tiếp tục mua sắm</a>
+      </div>
+    `;
+    renderCartSummary();
+    return;
+  }
+
+  container.innerHTML = cart.map((item, i) => `
+    <div class="cart-item">
+      <img src="${item.image}" alt="${item.name}">
+      <div class="cart-item-info">
+        <h3>${item.name}</h3>
+        <p>Màu: ${item.color} · Size: ${item.size}</p>
+        <div class="quantity-selector" style="margin:8px 0 0;">
+          <button onclick="updateCartQty(${i}, ${item.quantity - 1})">−</button>
+          <input type="text" value="${item.quantity}" readonly>
+          <button onclick="updateCartQty(${i}, ${item.quantity + 1})">+</button>
+        </div>
+      </div>
+      <div class="cart-item-price">
+        <div class="price">${formatPrice(item.price * item.quantity)}</div>
+        <button class="remove-item" onclick="removeCartItem(${i})">Xóa</button>
+      </div>
+    </div>
+  `).join('');
+
+  renderCartSummary();
+}
+
+function updateCartQty(index, qty) {
+  updateCartItem(index, qty);
+  renderCart();
+}
+
+function removeCartItem(index) {
+  removeFromCart(index);
+  renderCart();
+}
+
+function renderCartSummary() {
+  const subtotal = getCartTotal();
+  const shipping = subtotal === 0 || subtotal >= 699000 ? 0 : 30000;
+  const total = Math.max(0, subtotal + shipping - cartDiscount);
+
+  const subEl = document.getElementById('summary-subtotal');
+  const shipEl = document.getElementById('summary-shipping');
+  const discEl = document.getElementById('summary-discount');
+  const totalEl = document.getElementById('summary-total');
+
+  if (subEl) subEl.textContent = formatPrice(subtotal);
+  if (shipEl) shipEl.textContent = shipping === 0 ? 'Miễn phí' : formatPrice(shipping);
+  if (discEl) discEl.textContent = '-' + formatPrice(cartDiscount);
+  if (totalEl) totalEl.textContent = formatPrice(total);
+}
+
+// ========== BLOG ==========
+function initBlog() {
+  const container = document.querySelector('.blog-grid');
+  if (!container || typeof getPosts !== 'function') return;
+  const posts = getPosts();
+  if (!posts.length) return;
+
+  container.innerHTML = posts.map(post => `
+    <article class="blog-card">
+      <img src="${post.image}" alt="${post.title}">
+      <div class="blog-card-body">
+        <div class="date">${post.date || ''}</div>
+        <h3>${post.title}</h3>
+        <p>${post.excerpt || ''}</p>
+        <a href="${post.link || '#'}" class="btn btn-sm btn-outline">Đọc tiếp</a>
+      </div>
+    </article>
+  `).join('');
+}
+
+// ========== POPUPS ==========
+function initPopups() {
+  const overlay = document.getElementById('popup-overlay');
+  if (overlay) {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.classList.remove('show');
+    });
+  }
+}
