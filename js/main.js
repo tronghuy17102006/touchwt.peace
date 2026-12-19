@@ -288,20 +288,30 @@ function initProductDetail() {
     <img src="${src}" class="${i === 0 ? 'active' : ''}" onclick="selectImage(this, '${src}')" alt="Ảnh ${i + 1}">
   `).join('');
 
-  // Colors
+ // Colors
   let selectedColor = (product.colors && product.colors[0]) ? product.colors[0].name : 'Mặc định';
   const colorEl = document.getElementById('color-options');
   colorEl.innerHTML = (product.colors || []).map((c, i) => `
     <div class="color-swatch ${i === 0 ? 'active' : ''}"
          style="background:${c.code || '#E8DFD0'};border:1px solid #ddd"
          title="${c.name}"
-         data-color="${c.name}"></div>
+         data-color="${c.name}"
+         data-image="${c.image || ''}"></div>
   `).join('');
-  colorEl.querySelectorAll('.color-swatch').forEach(sw => {
+  colorEl.querySelectorAll('.color-swatch').forEach((sw, i) => {
     sw.addEventListener('click', () => {
       colorEl.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
       sw.classList.add('active');
       selectedColor = sw.dataset.color;
+
+      // Tự động đổi ảnh chính khi bấm chọn màu
+      const colorImg = sw.dataset.image;
+      if (colorImg) {
+        mainImg.src = colorImg;
+        const thumbs = thumbsEl.querySelectorAll('img');
+        thumbs.forEach(img => img.classList.remove('active'));
+        if (thumbs[i]) thumbs[i].classList.add('active');
+      }
     });
   });
 
