@@ -41,7 +41,24 @@ async function loadProductsFromSheet() {
         care: r.care || '',
         images: r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [],
         colors: r.colors
-          ? r.colors.split(',').map(c => ({ name: c.trim(), code: '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } }))
+          ? r.colors.split(',').map(c => {
+              const name = c.trim();
+              const colorMap = {
+                'Trắng': '#FFFFFF',
+                'Đen': '#222222',
+                'Be': '#E8DFD0',
+                'Kem': '#F5F0E1',
+                'Tím': '#B39DDB',
+                'Hồng': '#F48FB1',
+                'Xanh': '#64B5F6',
+                'Xanh lá': '#81C784',
+                'Đỏ': '#E57373',
+                'Vàng': '#FFF176',
+                'Xám': '#9E9E9E',
+                'Nâu': '#8D6E63'
+              };
+              return { name, code: colorMap[name] || '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } };
+            })
           : [{ name: 'Mặc định', code: '#E8DFD0', stock: { S: 10, M: 10, L: 10, XL: 10 } }],
         sizes: r.sizes ? r.sizes.split(',').map(s => s.trim()).filter(Boolean) : ['S', 'M', 'L', 'XL'],
         badge: r.badge ? r.badge.trim() : null,
