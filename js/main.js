@@ -94,6 +94,40 @@ function initShop() {
 
   // Filter by category
   const cat = params.get('category');
+  // 1. Tự động gạch chân đúng mục trên thanh menu (Header Nav)
+  const navLinks = document.querySelectorAll('.nav-list > li > a');
+  navLinks.forEach(a => a.classList.remove('active'));
+  if (cat) {
+    if (['do-ngu', 'do-ngu-nu', 'do-ngu-nam', 'do-ngu-doi'].includes(cat)) {
+      const link = document.querySelector('.nav-list a[href*="category=do-ngu"]');
+      if (link) link.classList.add('active');
+    } else {
+      const link = document.querySelector(`.nav-list a[href*="category=${cat}"]`);
+      if (link) link.classList.add('active');
+    }
+  }
+
+  // 2. Tự động tích đúng nút tròn (radio) ở cột DANH MỤC bên trái
+  const catRadios = document.querySelectorAll('input[name="category"]');
+  if (catRadios.length) {
+    catRadios.forEach(radio => {
+      if (cat && radio.value === cat) {
+        radio.checked = true;
+      } else if (!cat && (radio.value === 'all' || radio.value === '')) {
+        radio.checked = true;
+      } else {
+        radio.checked = false;
+      }
+
+      radio.addEventListener('change', () => {
+        if (radio.value === 'all' || radio.value === '') {
+          window.location.href = 'shop.html';
+        } else {
+          window.location.href = `shop.html?category=${radio.value}`;
+        }
+      });
+    });
+  }
   if (cat) {
     if (cat === 'do-ngu') {
       products = products.filter(p => ['do-ngu-nu', 'do-ngu-nam', 'do-ngu-doi'].includes(p.category));
