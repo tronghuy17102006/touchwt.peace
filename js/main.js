@@ -306,7 +306,11 @@ function initProductDetail() {
   document.getElementById('product-material').textContent = product.material || 'Cotton cao cấp';
   document.getElementById('product-care').textContent = product.care || 'Giặt máy nhẹ, không tẩy';
   document.getElementById('product-desc').textContent = product.description || '';
-
+// Tự động ẩn dòng "Hướng dẫn chọn size" nếu là Set quà tặng
+  const sizeGuideEl = document.querySelector('.size-guide');
+  if (sizeGuideEl && product.category === 'set-qua-tang') {
+    sizeGuideEl.style.display = 'none';
+  }
   const priceEl = document.getElementById('product-price');
   priceEl.innerHTML = `
     <span class="price-current">${formatPrice(product.price)}</span>
@@ -566,6 +570,7 @@ function showSizeGuide() {
   const id = params.get('id');
   const product = id ? getProductById(id) : getProducts()[0];
   const cat = product ? product.category : '';
+  if (cat === 'set-qua-tang') return;
 
   let bodyHTML = '';
 
