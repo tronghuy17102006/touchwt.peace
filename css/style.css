@@ -215,16 +215,14 @@ img {
 /* Hero Banner */
 .hero {
   position: relative;
-  height: 70vh;
-  min-height: 480px;
   overflow: hidden;
 }
 
 .hero-slide {
   position: absolute;
   inset: 0;
-  background-size: 100% auto;
-  background-position: center;
+  background-size: ;
+  background-position: center ;
   background-repeat: no-repeat;
   display: flex;
   align-items: center;
@@ -1441,7 +1439,7 @@ img {
 .hero-slider {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 7; /* Chỉnh độ cao banner tại đây (vd: 16/6 nếu muốn lùn hơn) */
+  aspect-ratio: 16 / 6; /* Chỉnh độ cao banner tại đây (vd: 16/6 nếu muốn lùn hơn) */
   overflow: hidden;
   background: #f5f0e1;
 }
