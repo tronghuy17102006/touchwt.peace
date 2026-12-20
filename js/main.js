@@ -555,3 +555,47 @@ function goToSlide(index) {
 if (document.querySelector('.hero-slider')) {
   slideTimer = setInterval(() => goToSlide(currentSlide + 1), 4000);
 }
+// ========== HƯỚNG DẪN CHỌN SIZE TỰ ĐỘNG THEO DANH MỤC ==========
+function showSizeGuide() {
+  const overlay = document.getElementById('popup-overlay');
+  const content = document.getElementById('popup-content');
+  if (!overlay || !content) return;
+
+  // Lấy thông tin sản phẩm đang xem từ đường dẫn URL (?id=...)
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  const product = id ? getProductById(id) : getProducts()[0];
+  const cat = product ? product.category : '';
+
+  let bodyHTML = '';
+
+  if (cat === 'do-ngu-nu') {
+    bodyHTML = `
+      <p style="font-weight: 600; margin-bottom: 8px;">Bảng size Nữ</p>
+      <img src="images/size-nu.jpg" alt="Bảng size nữ" style="width: 100%; height: auto; border-radius: 8px; display: block;">
+    `;
+  } else if (cat === 'do-ngu-nam') {
+    bodyHTML = `
+      <p style="font-weight: 600; margin-bottom: 8px;">Bảng size Nam</p>
+      <img src="images/size-nam.jpg" alt="Bảng size nam" style="width: 100%; height: auto; border-radius: 8px; display: block;">
+    `;
+  } else {
+    // Đồ ngủ đôi, Bộ sưu tập, ... -> Hiện cả 2 bảng
+    bodyHTML = `
+      <p style="font-weight: 600; margin-bottom: 8px;">1. Bảng size Nữ</p>
+      <img src="images/size-nu.jpg" alt="Bảng size nữ" style="width: 100%; height: auto; border-radius: 8px; display: block; margin-bottom: 20px;">
+      <p style="font-weight: 600; margin-bottom: 8px;">2. Bảng size Nam</p>
+      <img src="images/size-nam.jpg" alt="Bảng size nam" style="width: 100%; height: auto; border-radius: 8px; display: block;">
+    `;
+  }
+
+  content.style.maxWidth = '650px';
+  content.style.maxHeight = '85vh';
+  content.style.overflowY = 'auto';
+  content.innerHTML = `
+    <button class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')">&times;</button>
+    <h3 style="margin-bottom: 16px;">Hướng dẫn chọn size</h3>
+    ${bodyHTML}
+  `;
+  overlay.classList.add('show');
+}
