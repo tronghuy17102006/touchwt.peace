@@ -496,3 +496,28 @@ function initPopups() {
     });
   }
 }
+// ========== HERO BANNER SLIDER ==========
+let currentSlide = 0;
+let slideTimer;
+
+function goToSlide(index) {
+  const slides = document.querySelectorAll('.hero-slider .slide');
+  const dots = document.querySelectorAll('.slider-dots .dot');
+  if (!slides.length) return;
+
+  slides[currentSlide].classList.remove('active');
+  if (dots[currentSlide]) dots[currentSlide].classList.remove('active');
+
+  currentSlide = (index + slides.length) % slides.length;
+
+  slides[currentSlide].classList.add('active');
+  if (dots[currentSlide]) dots[currentSlide].classList.add('active');
+
+  // Reset lại bộ đếm mỗi khi khách bấm chọn chấm tròn
+  clearInterval(slideTimer);
+  slideTimer = setInterval(() => goToSlide(currentSlide + 1), 4000);
+}
+
+if (document.querySelector('.hero-slider')) {
+  slideTimer = setInterval(() => goToSlide(currentSlide + 1), 4000);
+}
