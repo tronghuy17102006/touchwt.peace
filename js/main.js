@@ -336,19 +336,30 @@ function initProductDetail() {
          data-color="${c.name}"
          data-image="${c.image || ''}"></div>
   `).join('');
-  colorEl.querySelectorAll('.color-swatch').forEach((sw, i) => {
+ colorEl.querySelectorAll('.color-swatch').forEach((sw, i) => {
     sw.addEventListener('click', () => {
       colorEl.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
       sw.classList.add('active');
       selectedColor = sw.dataset.color;
 
       // Tự động đổi ảnh chính khi bấm chọn màu
+      const thumbs = thumbsEl.querySelectorAll('img');
       const colorImg = sw.dataset.image;
+
       if (colorImg) {
         mainImg.src = colorImg;
-        const thumbs = thumbsEl.querySelectorAll('img');
-        thumbs.forEach(img => img.classList.remove('active'));
-        if (thumbs[i]) thumbs[i].classList.add('active');
+        thumbs.forEach(img => {
+          img.classList.toggle('active', img.getAttribute('src') === colorImg);
+        });
+      } else {
+        // Nếu nút màu chưa gắn link ảnh riêng, tự động map vào các ảnh cuối (bỏ qua ảnh bìa đầu)
+        const offset = Math.max(0, thumbs.length - colorEl.querySelectorAll('.color-swatch').length);
+        const targetThumb = thumbs[i + offset];
+        if (targetThumb) {
+          mainImg.src = targetThumb.getAttribute('src');
+          thumbs.forEach(img => img.classList.remove('active'));
+          targetThumb.classList.add('active');
+        }
       }
     });
   });
