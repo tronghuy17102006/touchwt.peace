@@ -221,7 +221,7 @@ img {
 .hero-slide {
   position: absolute;
   inset: 0;
-  background-size: ;
+  background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   display: flex;
