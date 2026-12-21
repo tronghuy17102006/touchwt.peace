@@ -1480,3 +1480,16 @@ img {
 .slider-dots .dot.active {
   background: #fff;
 }
+/* Fix lỗi vùng bấm của logo đè lên ảnh sản phẩm đầu tiên */
+.header .logo img {
+  pointer-events: none;
+}
+.header {
+  position: relative;
+  z-index: 10;
+}
+.product-detail,
+.gallery-thumbs {
+  position: relative;
+  z-index: 20;
+}
