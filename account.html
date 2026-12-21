@@ -22,6 +22,28 @@
     .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }
     .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
     @media (max-width: 768px) { .account-wrap { grid-template-columns: 1fr; } }
+    body[data-page="account"],
+body[data-page="account"] button,
+body[data-page="account"] input,
+.account-nav button,
+.order-tab {
+  font-family: inherit;
+}
+
+/* Làm các nút menu và tab giống kiểu chữ đề mục ở trang chủ */
+.account-nav button,
+.order-tab {
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+/* Nếu muốn tiêu đề "Đơn hàng của tôi" dùng cùng font không chân sạch sẽ như menu */
+body[data-page="account"] h1,
+body[data-page="account"] h2,
+body[data-page="account"] h3 {
+  font-family: inherit;
+}
   </style>
 </head>
 <body data-page="account">
