@@ -57,6 +57,8 @@ async function loadProductsFromSheet() {
                 'Vàng': '#FFF176',
                 'Xám': '#9E9E9E',
                 'Nâu': '#8D6E63'
+                'Hồng Nhạt': '#F8C8DC'
+                'Hồng Đậm': '#E75480'
               };
               return {
                 name,
