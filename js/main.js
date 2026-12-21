@@ -310,6 +310,11 @@ function initProductDetail() {
   document.getElementById('product-material').textContent = product.material || 'Cotton cao cấp';
   document.getElementById('product-care').textContent = product.care || 'Giặt máy nhẹ, không tẩy';
   document.getElementById('product-desc').textContent = product.description || '';
+  document.getElementById('product-desc').style.whiteSpace = 'pre-line';
+  const descEl = document.getElementById('product-desc');
+descEl.textContent = product.description || '';
+descEl.style.whiteSpace = 'pre-line';
+descEl.style.lineHeight = '1.7';
   // Tự động ẩn dòng "Hướng dẫn chọn size" nếu là Set quà tặng
   const sizeGuideEl = document.querySelector('.size-guide');
   if (sizeGuideEl && product.category === 'set-qua-tang') {
