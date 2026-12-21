@@ -41,6 +41,7 @@ function initHome() {
   renderProductGrid('#bestsellers', products.filter(p => p.bestseller).slice(0, 8));
   renderProductGrid('#new-arrivals', products.filter(p => p.newArrival).slice(0, 8));
   renderProductGrid('#sale-products', products.filter(p => p.badge === 'sale').slice(0, 8));
+  setTimeout(showWelcomePopup, 500); // Hiện popup sau 0.5 giây khi vào trang chủ
 }
 
 function renderProductGrid(selector, products) {
