@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (page === 'product') initProductDetail();
   if (page === 'cart') initCart();
   if (page === 'blog' || document.querySelector('.blog-grid')) initBlog();
+  if (page === 'post') initPostDetail();
 });
 
 function initMobileMenu() {
@@ -634,4 +635,32 @@ function showWelcomePopup() {
   `;
 
   overlay.classList.add('show');
+}
+// ========== CHI TIẾT BÀI VIẾT ==========
+function initPostDetail() {
+  const container = document.getElementById('post-detail');
+  if (!container || typeof getPosts !== 'function') return;
+
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  const posts = getPosts();
+  const post = posts.find(p => String(p.id) === String(id)) || posts[0];
+
+  if (!post) {
+    container.innerHTML = '<h2>Không tìm thấy bài viết</h2><a href="blog.html" class="btn btn-primary">Quay lại</a>';
+    return;
+  }
+
+  document.title = `${post.title} | touchwt.peace`;
+  container.innerHTML = `
+    <div style="color: var(--gray); margin-bottom: 8px;">${post.date || ''}</div>
+    <h1 style="margin-bottom: 20px;">${post.title}</h1>
+    ${post.image ? `<img src="${post.image}" alt="${post.title}" style="width:100%; border-radius:10px; margin-bottom:24px;">` : ''}
+    <div style="line-height: 1.8; font-size: 16px;">${post.content || post.excerpt || ''}</div>
+    <hr style="margin: 32px 0;">
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <a href="index.html" class="btn btn-outline">← Về trang chủ</a>
+      <a href="shop.html" class="btn btn-primary">Xem tất cả sản phẩm</a>
+    </div>
+  `;
 }
