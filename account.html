@@ -6,44 +6,55 @@
   <title>Tài khoản của tôi | touchwt.peace</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .account-wrap { max-width: 1000px; margin: 40px auto; padding: 0 16px; display: grid; grid-template-columns: 260px 1fr; gap: 24px; }
-    .account-sidebar, .account-main { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
-    .account-user { text-align: center; padding-bottom: 16px; border-bottom: 1px solid #eee; margin-bottom: 16px; }
-    .account-avatar { width: 64px; height: 64px; border-radius: 50%; background: #1a1a1a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; margin: 0 auto 10px; }
-    .account-nav button { width: 100%; text-align: left; padding: 12px 14px; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-size: 15px; margin-bottom: 6px; color: #333; font-weight: 500; }
-    .account-nav button.active, .account-nav button:hover { background: #f5f2ed; color: #000; }
-    .order-tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 20px; }
-    .order-tab { padding: 8px 14px; border: 1px solid #ddd; background: #fff; border-radius: 20px; cursor: pointer; font-size: 14px; }
-    .order-tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
-    .order-card { border: 1px solid #eee; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
-    .order-card-head { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; }
-    .order-status { font-size: 13px; padding: 4px 10px; border-radius: 12px; background: #f0ece6; color: #333; }
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 14px; }
-    .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
-    @media (max-width: 768px) { .account-wrap { grid-template-columns: 1fr; } }
+    /* Import font không chân giống menu trang chủ (Montserrat / sans-serif) */
+    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
     body[data-page="account"],
-body[data-page="account"] button,
-body[data-page="account"] input,
-.account-nav button,
-.order-tab {
-  font-family: inherit;
-}
+    body[data-page="account"] button,
+    body[data-page="account"] input,
+    body[data-page="account"] textarea,
+    body[data-page="account"] h1,
+    body[data-page="account"] h2,
+    body[data-page="account"] h3,
+    .account-nav button,
+    .order-tab {
+      font-family: 'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif !important;
+    }
 
-/* Làm các nút menu và tab giống kiểu chữ đề mục ở trang chủ */
-.account-nav button,
-.order-tab {
-  font-size: 13.5px;
-  font-weight: 500;
-  letter-spacing: 0.3px;
-}
+    .account-wrap { max-width: 1050px; margin: 40px auto; padding: 0 16px; display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+    .account-sidebar, .account-main { background: #fff; border-radius: 12px; padding: 26px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .account-user { text-align: center; padding-bottom: 18px; border-bottom: 1px solid #eee; margin-bottom: 18px; }
+    .account-avatar { width: 68px; height: 68px; border-radius: 50%; background: #1a1a1a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; margin: 0 auto 12px; }
+    
+    /* Chữ to hơn & rõ hơn ở menu trái */
+    .account-nav button {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-bottom: 8px;
+      color: #333;
+      font-weight: 500;
+    }
+    .account-nav button.active, .account-nav button:hover { background: #f5f2ed; color: #000; }
 
-/* Nếu muốn tiêu đề "Đơn hàng của tôi" dùng cùng font không chân sạch sẽ như menu */
-body[data-page="account"] h1,
-body[data-page="account"] h2,
-body[data-page="account"] h3 {
-  font-family: inherit;
-}
+    /* Tiêu đề và các tab trạng thái đơn hàng to hơn */
+    body[data-page="account"] h2 { font-size: 26px; font-weight: 600; margin-bottom: 18px; }
+    .order-tabs { display: flex; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #eee; padding-bottom: 14px; margin-bottom: 22px; }
+    .order-tab { padding: 9px 18px; border: 1px solid #ddd; background: #fff; border-radius: 22px; cursor: pointer; font-size: 15px; font-weight: 500; }
+    .order-tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    .order-card { border: 1px solid #eee; border-radius: 10px; padding: 18px; margin-bottom: 16px; font-size: 15.5px; }
+    .order-card-head { display: flex; justify-content: space-between; margin-bottom: 12px; font-weight: 600; font-size: 16px; }
+    .order-status { font-size: 14px; padding: 4px 12px; border-radius: 12px; background: #f0ece6; color: #333; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 15px; }
+    .form-group input, .form-group textarea { width: 100%; padding: 11px 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+    @media (max-width: 768px) { .account-wrap { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body data-page="account">
