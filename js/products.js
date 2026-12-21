@@ -92,16 +92,7 @@ async function loadProductsFromSheet() {
 }
 
 loadProductsFromSheet();
-const DEFAULT_POSTS = [
-  {
-    id: 1,
-    title: "Gợi ý set đồ ngủ Noel 2026 ấm áp và tinh tế",
-    date: "19/12/2026",
-    image: "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=600&h=400&fit=crop",
-    excerpt: "Khám phá những mẫu đồ ngủ đôi và set quà tặng Giáng sinh mang phong cách Hàn Quốc tối giản.",
-    link: "shop.html?category=do-ngu-doi"
-  }
-];
+const DEFAULT_POSTS = [];
 
 const DEFAULT_USERS = [
   {
