@@ -645,7 +645,7 @@ function showWelcomePopup() {
   content.innerHTML = `
     <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; z-index: 10;">&times;</button>
     <a href="shop.html">
-      <img src="images/pop-up.webp" alt="Khuyến mãi touchwt.peace" style="width: 100%; height: auto; border-radius: 10px; display: block;">
+      <img src="images/pop up2.png" alt="Khuyến mãi touchwt.peace" style="width: 100%; height: auto; border-radius: 10px; display: block;">
     </a>
   `;
 
