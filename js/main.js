@@ -440,30 +440,20 @@ function initCart() {
     });
   }
 
-  const checkoutBtn = document.getElementById('checkout-btn');
+ const checkoutBtn = document.getElementById('checkout-btn');
   if (checkoutBtn) {
     checkoutBtn.addEventListener('click', () => {
-     const cart = getCart();
-      if (!cart.length) {
+      if (!getCart().length) {
         showToast('Giỏ hàng đang trống!');
         return;
       }
-      // Lưu đơn hàng vào tài khoản
-      const orders = JSON.parse(localStorage.getItem('tp_orders') || '[]');
-      const total = Math.max(0, getCartTotal() + (getCartTotal() >= 699000 ? 0 : 30000) - cartDiscount);
-      orders.unshift({
-        id: 'TP' + Date.now().toString().slice(-6),
-        date: new Date().toLocaleDateString('vi-VN'),
-        status: 'da-dat',
-        items: cart,
-        total: total
-      });
-      localStorage.setItem('tp_orders', JSON.stringify(orders));
-
-      alert('Đặt hàng thành công! Cảm ơn bạn đã mua sắm tại touchwt.peace.');
-      saveCart([]);
-      cartDiscount = 0;
-      renderCart();
+      if (!getCurrentUser()) {
+        // Chưa đăng nhập -> mở đăng nhập/đăng ký, xong sẽ quay lại mở popup thanh toán
+        sessionStorage.setItem('tp_pending_checkout', 'true');
+        showAuthModal('login', true);
+        return;
+      }
+      showCheckoutPopup();
     });
   }
 }
@@ -700,7 +690,7 @@ function initAccountIcon() {
   });
 }
 
-function showAuthModal(tab = 'login') {
+function showAuthModal(tab = 'login', fromCheckout = false) {
   let overlay = document.getElementById('popup-overlay');
   let content = document.getElementById('popup-content');
   if (!overlay || !content) return;
@@ -708,13 +698,16 @@ function showAuthModal(tab = 'login') {
   content.style.maxWidth = '400px';
   content.style.padding = '28px';
   content.style.background = '#fff';
+  content.style.maxHeight = '90vh';
+  content.style.overflowY = 'auto';
   content.innerHTML = `
     <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
     <div style="display:flex;gap:12px;margin-bottom:20px;border-bottom:1px solid #eee;padding-bottom:10px;">
-      <button type="button" onclick="showAuthModal('login')" style="background:none;border:none;font-weight:${tab==='login'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='login'?'#000':'#888'};">Đăng nhập</button>
-      <button type="button" onclick="showAuthModal('register')" style="background:none;border:none;font-weight:${tab==='register'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='register'?'#000':'#888'};">Đăng ký</button>
+      <button type="button" onclick="showAuthModal('login', ${fromCheckout})" style="background:none;border:none;font-weight:${tab==='login'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='login'?'#000':'#888'};">Đăng nhập</button>
+      <button type="button" onclick="showAuthModal('register', ${fromCheckout})" style="background:none;border:none;font-weight:${tab==='register'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='register'?'#000':'#888'};">Đăng ký</button>
     </div>
-    <form onsubmit="handleAuthSubmit(event, '${tab}')">
+    ${fromCheckout ? '<p style="font-size:13px;color:#666;margin-bottom:12px;">Vui lòng đăng nhập hoặc đăng ký để tiếp tục thanh toán.</p>' : ''}
+    <form onsubmit="handleAuthSubmit(event, '${tab}', ${fromCheckout})">
       ${tab === 'register' ? `<div style="margin-bottom:12px;"><input id="auth-name" type="text" placeholder="Họ và tên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>` : ''}
       <div style="margin-bottom:12px;"><input id="auth-email" type="email" placeholder="Email của bạn" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>
       <div style="margin-bottom:16px;"><input id="auth-pass" type="password" placeholder="Mật khẩu" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>
@@ -724,7 +717,7 @@ function showAuthModal(tab = 'login') {
   overlay.classList.add('show');
 }
 
-function handleAuthSubmit(e, tab) {
+function handleAuthSubmit(e, tab, fromCheckout = false) {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim();
   const name = tab === 'register' ? document.getElementById('auth-name').value.trim() : email.split('@')[0];
@@ -736,10 +729,225 @@ function handleAuthSubmit(e, tab) {
     address: existing.address || ''
   };
   localStorage.setItem('tp_user', JSON.stringify(user));
-  document.getElementById('popup-overlay').classList.remove('show');
-  window.location.href = 'account.html';
+
+  // Nếu vừa đăng nhập từ trang Giỏ hàng -> mở luôn popup thanh toán để mua tiếp
+  if (fromCheckout || sessionStorage.getItem('tp_pending_checkout') === 'true') {
+    sessionStorage.removeItem('tp_pending_checkout');
+    showCheckoutPopup();
+  } else {
+    document.getElementById('popup-overlay').classList.remove('show');
+    window.location.href = 'account.html';
+  }
 }
 
+// ========== POPUP THANH TOÁN & LIÊN KẾT NGÂN HÀNG ==========
+function showCheckoutPopup() {
+  const overlay = document.getElementById('popup-overlay');
+  const content = document.getElementById('popup-content');
+  if (!overlay || !content) return;
+
+  const user = getCurrentUser() || {};
+  const linkedBanks = JSON.parse(localStorage.getItem('tp_linked_banks') || '[]');
+  const subtotal = getCartTotal();
+  const shipping = subtotal === 0 || subtotal >= 699000 ? 0 : 30000;
+  const total = Math.max(0, subtotal + shipping - cartDiscount);
+
+  // Tự tính thời gian giao hàng dự kiến (3 - 5 ngày)
+  const d1 = new Date(); d1.setDate(d1.getDate() + 3);
+  const d2 = new Date(); d2.setDate(d2.getDate() + 5);
+  const estDelivery = `${d1.toLocaleDateString('vi-VN')} – ${d2.toLocaleDateString('vi-VN')}`;
+
+  content.style.maxWidth = '540px';
+  content.style.width = '94%';
+  content.style.padding = '24px';
+  content.style.background = '#fff';
+  content.style.maxHeight = '90vh';
+  content.style.overflowY = 'auto';
+  content.style.borderRadius = '12px';
+
+  content.innerHTML = `
+    <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
+    <h3 style="margin-bottom:18px;font-size:20px;">Thông tin thanh toán</h3>
+
+    <form id="checkout-form" onsubmit="submitCheckoutOrder(event)">
+      <!-- 2 cột: Họ tên & SĐT giống bố cục ảnh 2 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Họ và tên *</label>
+          <input type="text" id="co-name" value="${user.name || ''}" placeholder="Nguyễn Văn A" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+        </div>
+        <div>
+          <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Số điện thoại *</label>
+          <input type="tel" id="co-phone" value="${user.phone || ''}" placeholder="(+84) ..." required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+        </div>
+      </div>
+
+      <!-- Tỉnh/Thành phố, Quận/Huyện -->
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Tỉnh/Thành Phố, Quận/Huyện *</label>
+        <input type="text" id="co-city" placeholder="Ví dụ: Thành phố Hà Nội, Phường Kim Liên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+      </div>
+
+      <!-- Địa chỉ cụ thể -->
+      <div style="margin-bottom:12px;">
+        <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Địa chỉ cụ thể *</label>
+        <input type="text" id="co-address" value="${user.address || ''}" placeholder="Số nhà, ngách, ngõ, tên đường..." required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+      </div>
+
+      <!-- Loại địa chỉ (Nhà Riêng / Văn Phòng) -->
+      <div style="margin-bottom:14px;">
+        <span style="font-size:13px;color:#555;display:block;margin-bottom:6px;">Loại địa chỉ:</span>
+        <div style="display:flex;gap:10px;">
+          <button type="button" class="co-addr-type active" data-type="Nhà Riêng" onclick="selectAddrType(this)" style="padding:7px 14px;border:1px solid #1a1a1a;background:#fff;color:#1a1a1a;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;">Nhà Riêng</button>
+          <button type="button" class="co-addr-type" data-type="Văn Phòng" onclick="selectAddrType(this)" style="padding:7px 14px;border:1px solid #ddd;background:#fff;color:#555;border-radius:6px;cursor:pointer;font-size:13px;">Văn Phòng</button>
+        </div>
+        <input type="hidden" id="co-addr-type" value="Nhà Riêng">
+      </div>
+
+      <!-- Thời gian giao hàng dự kiến -->
+      <div style="background:#f8f6f2;padding:10px 12px;border-radius:8px;margin-bottom:16px;font-size:13px;">
+        🚚 <strong>Thời gian giao hàng dự kiến:</strong> ${estDelivery}
+      </div>
+
+      <!-- Phương thức thanh toán -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;">Phương thức thanh toán</label>
+
+        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;">
+          <input type="radio" name="co-payment" value="COD" checked onchange="toggleBankSection(false)">
+          <span><strong>COD</strong> – Thanh toán khi nhận hàng</span>
+        </label>
+
+        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;">
+          <input type="radio" name="co-payment" value="BANK" onchange="toggleBankSection(true)">
+          <span><strong>Ngân hàng liên kết</strong></span>
+        </label>
+
+        <!-- Khu vực chọn/thêm ngân hàng liên kết -->
+        <div id="co-bank-section" style="display:none;padding:10px 12px;background:#fafafa;border:1px dashed #ccc;border-radius:8px;margin-bottom:8px;">
+          ${linkedBanks.length ? `
+            <div style="font-size:12px;color:#666;margin-bottom:6px;">Ngân hàng đã liên kết:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              ${linkedBanks.map((b, i) => `
+                <label style="display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1px solid #1a1a1a;border-radius:16px;font-size:12px;cursor:pointer;background:#fff;">
+                  <input type="radio" name="co-bank-name" value="${b}" ${i===0?'checked':''}> ${b}
+                </label>
+              `).join('')}
+            </div>
+          ` : `<div style="font-size:12px;color:#888;margin-bottom:8px;">Chưa có ngân hàng liên kết.</div>`}
+
+          <button type="button" onclick="toggleAddBankList()" style="background:none;border:1px solid #1a1a1a;color:#1a1a1a;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;">+ Thêm ngân hàng liên kết</button>
+
+          <div id="co-add-bank-list" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid #eee;">
+            <div style="font-size:12px;color:#555;margin-bottom:6px;">Chọn ngân hàng để liên kết:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${['BIDV','Agribank','VietcomBank','ViettinBank','MB Bank','Techcombank','VIB'].map(bank => `
+                <button type="button" onclick="linkNewBank('${bank}')" style="padding:6px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;">+ ${bank}</button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;">
+          <input type="radio" name="co-payment" value="MoMo" onchange="toggleBankSection(false)">
+          <span><strong>Ví điện tử MoMo</strong></span>
+        </label>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;padding-top:14px;margin-top:10px;">
+        <div>
+          <span style="font-size:13px;color:#666;">Tổng thanh toán:</span>
+          <div style="font-size:18px;font-weight:700;">${formatPrice(total)}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="padding:10px 16px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;">Trở lại</button>
+          <button type="submit" class="btn btn-primary" style="padding:10px 20px;">Hoàn thành</button>
+        </div>
+      </div>
+    </form>
+  `;
+
+  overlay.classList.add('show');
+}
+
+function selectAddrType(btn) {
+  document.querySelectorAll('.co-addr-type').forEach(b => {
+    b.style.borderColor = '#ddd';
+    b.style.color = '#555';
+    b.style.fontWeight = '400';
+  });
+  btn.style.borderColor = '#1a1a1a';
+  btn.style.color = '#1a1a1a';
+  btn.style.fontWeight = '600';
+  document.getElementById('co-addr-type').value = btn.dataset.type;
+}
+
+function toggleBankSection(show) {
+  const sec = document.getElementById('co-bank-section');
+  if (sec) sec.style.display = show ? 'block' : 'none';
+}
+
+function toggleAddBankList() {
+  const el = document.getElementById('co-add-bank-list');
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function linkNewBank(bankName) {
+  const banks = JSON.parse(localStorage.getItem('tp_linked_banks') || '[]');
+  if (!banks.includes(bankName)) {
+    banks.push(bankName);
+    localStorage.setItem('tp_linked_banks', JSON.stringify(banks));
+  }
+  showToast(`Đã liên kết ngân hàng ${bankName}!`);
+  // Mở lại popup và tự chọn mục Ngân hàng liên kết
+  showCheckoutPopup();
+  const bankRadio = document.querySelector('input[name="co-payment"][value="BANK"]');
+  if (bankRadio) {
+    bankRadio.checked = true;
+    toggleBankSection(true);
+  }
+}
+
+function submitCheckoutOrder(e) {
+  e.preventDefault();
+  const paymentEl = document.querySelector('input[name="co-payment"]:checked');
+  let paymentMethod = paymentEl ? paymentEl.value : 'COD';
+
+  if (paymentMethod === 'BANK') {
+    const bankEl = document.querySelector('input[name="co-bank-name"]:checked');
+    if (!bankEl) {
+      showToast('Vui lòng bấm "+ Thêm ngân hàng liên kết" để chọn ngân hàng!');
+      return;
+    }
+    paymentMethod = `Ngân hàng liên kết (${bankEl.value})`;
+  } else if (paymentMethod === 'MoMo') {
+    paymentMethod = 'Ví điện tử MoMo';
+  }
+
+  const cart = getCart();
+  const total = Math.max(0, getCartTotal() + (getCartTotal() >= 699000 ? 0 : 30000) - cartDiscount);
+  const fullAddress = `${document.getElementById('co-address').value.trim()}, ${document.getElementById('co-city').value.trim()} (${document.getElementById('co-addr-type').value})`;
+
+  const orders = JSON.parse(localStorage.getItem('tp_orders') || '[]');
+  orders.unshift({
+    id: 'TP' + Date.now().toString().slice(-6),
+    date: new Date().toLocaleDateString('vi-VN'),
+    status: 'da-dat',
+    items: cart,
+    total: total,
+    receiver: document.getElementById('co-name').value.trim(),
+    phone: document.getElementById('co-phone').value.trim(),
+    address: fullAddress,
+    payment: paymentMethod
+  });
+  localStorage.setItem('tp_orders', JSON.stringify(orders));
+
+  document.getElementById('popup-overlay').classList.remove('show');
+  alert(`Đặt hàng thành công!\nPhương thức: ${paymentMethod}\nCảm ơn bạn đã mua sắm tại touchwt.peace.`);
+  saveCart([]);
+  cartDiscount = 0;
+  renderCart();
+}
 function initAccountPage() {
   const user = getCurrentUser();
   if (!user) {
