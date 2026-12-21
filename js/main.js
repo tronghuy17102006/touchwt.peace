@@ -357,7 +357,8 @@ function initProductDetail() {
         });
       } else {
         // Nếu nút màu chưa gắn link ảnh riêng, tự động map vào các ảnh cuối (bỏ qua ảnh bìa đầu)
-        const offset = Math.max(0, thumbs.length - colorEl.querySelectorAll('.color-swatch').length);
+       const colorCount = colorEl.querySelectorAll('.color-swatch').length;
+        const offset = thumbs.length > colorCount ? 1 : 0;
         const targetThumb = thumbs[i + offset];
         if (targetThumb) {
           mainImg.src = targetThumb.getAttribute('src');
