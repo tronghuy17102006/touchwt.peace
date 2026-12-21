@@ -94,7 +94,7 @@ let currentShopProducts = [];
 
 function initShop() {
   const params = new URLSearchParams(window.location.search);
-  let products = [...getProducts()].reverse();
+  let products = [...getProducts()].sort((a, b) => a.price - b.price);
 
   // Filter by category
   const cat = params.get('category');
