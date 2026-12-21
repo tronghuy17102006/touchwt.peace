@@ -307,7 +307,7 @@ function initProductDetail() {
   document.getElementById('product-material').textContent = product.material || 'Cotton cao cấp';
   document.getElementById('product-care').textContent = product.care || 'Giặt máy nhẹ, không tẩy';
   document.getElementById('product-desc').textContent = product.description || '';
-// Tự động ẩn dòng "Hướng dẫn chọn size" nếu là Set quà tặng
+  // Tự động ẩn dòng "Hướng dẫn chọn size" nếu là Set quà tặng
   const sizeGuideEl = document.querySelector('.size-guide');
   if (sizeGuideEl && product.category === 'set-qua-tang') {
     sizeGuideEl.style.display = 'none';
@@ -327,7 +327,7 @@ function initProductDetail() {
     <img src="${src}" class="${i === 0 ? 'active' : ''}" onclick="selectImage(this, '${src}')" alt="Ảnh ${i + 1}">
   `).join('');
 
- // Colors
+  // Colors
   let selectedColor = (product.colors && product.colors[0]) ? product.colors[0].name : 'Mặc định';
   const colorEl = document.getElementById('color-options');
   colorEl.innerHTML = (product.colors || []).map((c, i) => `
@@ -337,7 +337,7 @@ function initProductDetail() {
          data-color="${c.name}"
          data-image="${c.image || ''}"></div>
   `).join('');
- colorEl.querySelectorAll('.color-swatch').forEach((sw, i) => {
+  colorEl.querySelectorAll('.color-swatch').forEach((sw, i) => {
     sw.addEventListener('click', () => {
       colorEl.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
       sw.classList.add('active');
@@ -539,13 +539,9 @@ function initBlog() {
 
 // ========== POPUPS ==========
 function initPopups() {
-  const overlay = document.getElementById('popup-overlay');
-  if (overlay) {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) overlay.classList.remove('show');
-    });
-  }
+  // Đã bỏ sự kiện bấm ra ngoài để người xem chủ động bấm nút X tắt popup
 }
+
 // ========== HERO BANNER SLIDER ==========
 let currentSlide = 0;
 let slideTimer;
@@ -571,6 +567,7 @@ function goToSlide(index) {
 if (document.querySelector('.hero-slider')) {
   slideTimer = setInterval(() => goToSlide(currentSlide + 1), 4000);
 }
+
 // ========== HƯỚNG DẪN CHỌN SIZE TỰ ĐỘNG THEO DANH MỤC ==========
 function showSizeGuide() {
   const overlay = document.getElementById('popup-overlay');
@@ -616,10 +613,10 @@ function showSizeGuide() {
   `;
   overlay.classList.add('show');
 }
-// ========== POPUP TỰ ĐỘNG HIỆN 1 LẦN KHI VÀO WEB ==========
+
+// ========== POPUP TỰ ĐỘNG HIỆN KHI VÀO WEB ==========
 function showWelcomePopup() {
   if (document.body.dataset.page !== 'home') return;
-  if (sessionStorage.getItem('welcome_popup_shown')) return;
 
   const overlay = document.getElementById('popup-overlay');
   const content = document.getElementById('popup-content');
@@ -630,12 +627,11 @@ function showWelcomePopup() {
   content.style.background = 'transparent';
   content.style.position = 'relative';
   content.innerHTML = `
-    <button class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 10;">&times;</button>
+    <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; z-index: 10;">&times;</button>
     <a href="shop.html">
       <img src="images/pop-up.webp" alt="Khuyến mãi touchwt.peace" style="width: 100%; height: auto; border-radius: 10px; display: block;">
     </a>
   `;
 
   overlay.classList.add('show');
-  sessionStorage.setItem('welcome_popup_shown', 'true');
 }
