@@ -806,8 +806,9 @@ function showCheckoutPopup() {
       </div>
 
       <!-- Thời gian giao hàng dự kiến -->
-      <div style="background:#f8f6f2;padding:10px 12px;border-radius:8px;margin-bottom:16px;font-size:13px;">
-        🚚 <strong>Thời gian giao hàng dự kiến:</strong> ${estDelivery}
+      <div style="padding:4px 0;margin-bottom:16px;font-size:13px;color:#333;line-height:1.6;">
+        <div><strong>Thời gian giao hàng dự kiến:</strong> ${estDelivery}</div>
+        <div style="color:#666;">Vận chuyển nhanh</div>
       </div>
 
       <!-- Phương thức thanh toán -->
