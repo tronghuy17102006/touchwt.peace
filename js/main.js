@@ -529,7 +529,10 @@ function initBlog() {
   const container = document.querySelector('.blog-grid');
   if (!container || typeof getPosts !== 'function') return;
   const posts = getPosts();
-  if (!posts.length) return;
+ if (!posts.length) {
+  container.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--gray);padding:32px 0;">Chưa có bài viết nào.</p>';
+  return;
+}
 
   container.innerHTML = posts.map(post => `
     <article class="blog-card">
