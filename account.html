@@ -39,16 +39,16 @@
     /* Tiêu đề */
     body[data-page="account"] h2 { font-size: 26px; margin-bottom: 18px; }
 
-    /* Các ô trạng thái đơn hàng: cùng 1 hàng + thanh trượt ngang */
+    /* Các ô trạng thái đơn hàng: cùng 1 hàng + thanh trượt nằm thoáng ở phía dưới */
     .order-tabs {
       display: flex;
       flex-wrap: nowrap;
       gap: 10px;
       overflow-x: auto;
       white-space: nowrap;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 12px;
-      margin-bottom: 22px;
+      padding-bottom: 16px;
+      margin-bottom: 12px;
+      border-bottom: none;
       scrollbar-width: thin;
     }
     .order-tabs::-webkit-scrollbar { height: 6px; }
@@ -80,8 +80,8 @@
     <div class="container">
       <div class="header-top">
         <a href="index.html" class="logo">
-  <img src="images/logo.png" alt="touchwt.peace" style="height: 40px; width: auto; vertical-align: middle; transform: translate(40px, 40px) scale(10); transform-origin: center center;">
-</a>
+          <img src="images/logo.png" alt="touchwt.peace" style="height: 40px; width: auto; vertical-align: middle; transform: translate(40px, 40px) scale(10); transform-origin: center center;">
+        </a>
         <div class="header-actions">
           <a href="index.html" style="font-size:14px;">← Về trang chủ</a>
         </div>
@@ -94,7 +94,7 @@
     <aside class="account-sidebar">
       <div class="account-user">
         <div class="account-avatar" id="acc-avatar">U</div>
-        <div style="font-weight:600; font-size:16px;" id="acc-name-display">Khách hàng</div>
+        <div style="font-size:16px;" id="acc-name-display">Khách hàng</div>
         <div style="font-size:13px; color:#777;" id="acc-email-display"></div>
       </div>
       <div class="account-nav">
@@ -116,6 +116,7 @@
           <button class="order-tab" data-status="da-nhan" onclick="filterOrders('da-nhan')">Đã nhận hàng</button>
           <button class="order-tab" data-status="tra-hang" onclick="filterOrders('tra-hang')">Trả hàng & hoàn tiền</button>
         </div>
+        <hr style="border:none; border-top:1px solid #eee; margin-bottom:20px;">
         <div id="orders-list"></div>
       </section>
 
