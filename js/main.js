@@ -783,16 +783,16 @@ function showCheckoutPopup() {
         </div>
       </div>
 
-      <!-- Tỉnh/Thành phố, Quận/Huyện -->
+     <!-- Tỉnh/Thành phố, Quận/Huyện -->
       <div style="margin-bottom:12px;">
         <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Tỉnh/Thành Phố, Quận/Huyện *</label>
-        <input type="text" id="co-city" placeholder="Ví dụ: Thành phố Hà Nội, Phường Kim Liên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+        <input type="text" id="co-city" oninput="updateDeliveryEstimate()" placeholder="Ví dụ: Thành phố Hà Nội, Phường Kim Liên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
       </div>
 
       <!-- Địa chỉ cụ thể -->
       <div style="margin-bottom:12px;">
         <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Địa chỉ cụ thể *</label>
-        <input type="text" id="co-address" value="${user.address || ''}" placeholder="Số nhà, ngách, ngõ, tên đường..." required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
+        <input type="text" id="co-address" oninput="updateDeliveryEstimate()" value="${user.address || ''}" placeholder="Số nhà, ngách, ngõ, tên đường..." required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px;">
       </div>
 
       <!-- Loại địa chỉ (Nhà Riêng / Văn Phòng) -->
@@ -805,8 +805,8 @@ function showCheckoutPopup() {
         <input type="hidden" id="co-addr-type" value="Nhà Riêng">
       </div>
 
-      <!-- Thời gian giao hàng dự kiến -->
-      <div style="padding:4px 0;margin-bottom:16px;font-size:13px;color:#333;line-height:1.6;">
+     <!-- Thời gian giao hàng dự kiến (chỉ hiện sau khi nhập địa chỉ) -->
+      <div id="co-delivery-box" style="display:none;padding:4px 0;margin-bottom:16px;font-size:13px;color:#333;line-height:1.6;">
         <div><strong>Thời gian giao hàng dự kiến:</strong> ${estDelivery}</div>
         <div style="color:#666;">Vận chuyển nhanh</div>
       </div>
@@ -870,6 +870,7 @@ function showCheckoutPopup() {
   `;
 
   overlay.classList.add('show');
+  updateDeliveryEstimate();
 }
 
 function selectAddrType(btn) {
@@ -882,6 +883,14 @@ function selectAddrType(btn) {
   btn.style.color = '#1a1a1a';
   btn.style.fontWeight = '600';
   document.getElementById('co-addr-type').value = btn.dataset.type;
+}
+
+function updateDeliveryEstimate() {
+  const city = (document.getElementById('co-city')?.value || '').trim();
+  const address = (document.getElementById('co-address')?.value || '').trim();
+  const box = document.getElementById('co-delivery-box');
+  if (!box) return;
+  box.style.display = (city && address) ? 'block' : 'none';
 }
 
 function toggleBankSection(show) {
