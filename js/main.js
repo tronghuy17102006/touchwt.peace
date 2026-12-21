@@ -764,6 +764,7 @@ function showCheckoutPopup() {
   content.style.maxHeight = '90vh';
   content.style.overflowY = 'auto';
   content.style.borderRadius = '12px';
+  content.style.textAlign = 'left';
 
   content.innerHTML = `
     <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position:absolute;top:12px;right:14px;background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
@@ -813,13 +814,13 @@ function showCheckoutPopup() {
       <div style="margin-bottom:16px;">
         <label style="font-size:14px;font-weight:600;display:block;margin-bottom:8px;">Phương thức thanh toán</label>
 
-        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;">
-          <input type="radio" name="co-payment" value="COD" checked onchange="toggleBankSection(false)">
+       <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;text-align:left;justify-content:flex-start;">
+          <input type="radio" name="co-payment" value="COD" checked onchange="toggleBankSection(false)" style="width:auto !important;margin:0;flex-shrink:0;">
           <span><strong>COD</strong> – Thanh toán khi nhận hàng</span>
         </label>
 
-        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;">
-          <input type="radio" name="co-payment" value="BANK" onchange="toggleBankSection(true)">
+      <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #ddd;border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:14px;text-align:left;justify-content:flex-start;">
+          <input type="radio" name="co-payment" value="BANK" onchange="toggleBankSection(true)" style="width:auto !important;margin:0;flex-shrink:0;">
           <span><strong>Ngân hàng liên kết</strong></span>
         </label>
 
@@ -848,8 +849,8 @@ function showCheckoutPopup() {
           </div>
         </div>
 
-        <label style="display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;">
-          <input type="radio" name="co-payment" value="MoMo" onchange="toggleBankSection(false)">
+        <label style="display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;text-align:left;justify-content:flex-start;">
+          <input type="radio" name="co-payment" value="MoMo" onchange="toggleBankSection(false)" style="width:auto !important;margin:0;flex-shrink:0;">
           <span><strong>Ví điện tử MoMo</strong></span>
         </label>
       </div>
