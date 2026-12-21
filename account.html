@@ -18,6 +18,7 @@
 
     .account-wrap { max-width: 1050px; margin: 40px auto; padding: 0 16px; display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
     .account-sidebar, .account-main { background: #fff; border-radius: 12px; padding: 26px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); min-width: 0; }
+    .account-main { display: flex; flex-direction: column; }
     .account-user { text-align: center; padding-bottom: 18px; border-bottom: 1px solid #eee; margin-bottom: 18px; }
     .account-avatar { width: 68px; height: 68px; border-radius: 50%; background: #1a1a1a; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; margin: 0 auto 12px; }
 
@@ -39,21 +40,26 @@
     /* Tiêu đề */
     body[data-page="account"] h2 { font-size: 26px; margin-bottom: 18px; }
 
-    /* Các ô trạng thái đơn hàng: cùng 1 hàng + thanh trượt nằm thoáng ở phía dưới */
+    /* Section đơn hàng giãn đều để đẩy thanh trượt xuống sát đáy */
+    #section-orders {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    /* Các ô trạng thái đơn hàng: cùng 1 hàng, ẨN thanh trượt mặc định ở đây */
     .order-tabs {
       display: flex;
       flex-wrap: nowrap;
       gap: 10px;
       overflow-x: auto;
       white-space: nowrap;
-      padding-bottom: 16px;
+      padding-bottom: 12px;
       margin-bottom: 12px;
-      border-bottom: none;
-      scrollbar-width: thin;
+      border-bottom: 1px solid #eee;
+      scrollbar-width: none; /* Ẩn trên Firefox */
     }
-    .order-tabs::-webkit-scrollbar { height: 6px; }
-    .order-tabs::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
-    .order-tabs::-webkit-scrollbar-track { background: #f5f5f5; border-radius: 4px; }
+    .order-tabs::-webkit-scrollbar { display: none; /* Ẩn trên Chrome/Edge */ }
 
     .order-tab {
       flex-shrink: 0;
@@ -65,6 +71,45 @@
       font-size: 15px;
     }
     .order-tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    /* Vùng danh sách đơn hàng đẩy thanh trượt xuống đáy */
+    #orders-list {
+      flex: 1;
+      min-height: 160px;
+    }
+
+    /* Thanh trượt nằm ở sát đáy khung trắng */
+    .bottom-slider-wrap {
+      margin-top: auto;
+      padding-top: 16px;
+    }
+    #order-tabs-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #ececec;
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+    }
+    #order-tabs-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 80px;
+      height: 6px;
+      background: #888;
+      border-radius: 6px;
+      cursor: grab;
+    }
+    #order-tabs-slider::-moz-range-thumb {
+      width: 80px;
+      height: 6px;
+      background: #888;
+      border: none;
+      border-radius: 6px;
+      cursor: grab;
+    }
 
     .order-card { border: 1px solid #eee; border-radius: 10px; padding: 18px; margin-bottom: 16px; font-size: 15.5px; }
     .order-card-head { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 16px; }
@@ -108,21 +153,26 @@
     <main class="account-main">
       <!-- Mục 1: Đơn hàng -->
       <section id="section-orders">
-        <h2 style="margin-bottom: 16px;">Đơn hàng của tôi</h2>
-        <div class="order-tabs">
+        <h2>Đơn hàng của tôi</h2>
+        <div class="order-tabs" id="order-tabs">
           <button class="order-tab active" data-status="da-dat" onclick="filterOrders('da-dat')">Đã đặt</button>
           <button class="order-tab" data-status="dang-giao" onclick="filterOrders('dang-giao')">Đang giao</button>
           <button class="order-tab" data-status="da-giao" onclick="filterOrders('da-giao')">Đã giao</button>
           <button class="order-tab" data-status="da-nhan" onclick="filterOrders('da-nhan')">Đã nhận hàng</button>
           <button class="order-tab" data-status="tra-hang" onclick="filterOrders('tra-hang')">Trả hàng & hoàn tiền</button>
         </div>
-        <hr style="border:none; border-top:1px solid #eee; margin-bottom:20px;">
+
         <div id="orders-list"></div>
+
+        <!-- Thanh trượt nằm hẳn ở sát đáy khung trắng -->
+        <div class="bottom-slider-wrap">
+          <input type="range" id="order-tabs-slider" min="0" max="100" value="0">
+        </div>
       </section>
 
       <!-- Mục 2: Chỉnh sửa thông tin cá nhân -->
       <section id="section-profile" style="display:none;">
-        <h2 style="margin-bottom: 16px;">Chỉnh sửa thông tin cá nhân</h2>
+        <h2>Chỉnh sửa thông tin cá nhân</h2>
         <form id="profile-form" onsubmit="saveUserProfile(event)">
           <div class="form-group">
             <label>Họ và tên</label>
@@ -149,5 +199,24 @@
 
   <script src="js/products.js"></script>
   <script src="js/main.js"></script>
+  <script>
+    // Đồng bộ thanh trượt ở dưới cùng với dãy tab trạng thái đơn hàng ở trên
+    const tabsEl = document.getElementById('order-tabs');
+    const sliderEl = document.getElementById('order-tabs-slider');
+
+    if (tabsEl && sliderEl) {
+      sliderEl.addEventListener('input', () => {
+        const maxScroll = tabsEl.scrollWidth - tabsEl.clientWidth;
+        tabsEl.scrollLeft = (sliderEl.value / 100) * maxScroll;
+      });
+
+      tabsEl.addEventListener('scroll', () => {
+        const maxScroll = tabsEl.scrollWidth - tabsEl.clientWidth;
+        if (maxScroll > 0) {
+          sliderEl.value = (tabsEl.scrollLeft / maxScroll) * 100;
+        }
+      });
+    }
+  </script>
 </body>
 </html>
