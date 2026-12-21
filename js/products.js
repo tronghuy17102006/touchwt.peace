@@ -272,4 +272,265 @@ const DEFAULT_POSTS = [
         <li><strong>Ưu tiên chất liệu phù hợp:</strong> Cân nhắc chất liệu dựa trên thời tiết và nhu cầu sử dụng.</li>
         <li><strong>Lựa chọn kiểu dáng:</strong> Chọn pijama, bộ ngắn hoặc bộ dài theo sở thích cá nhân.</li>
         <li><strong>Kiểm tra đường may:</strong> Chú ý phần cổ áo, tay áo, cạp quần và các đường nối.</li>
-        <li><strong>Quan tâm đến cách bảo quản:
+        <li><strong>Quan tâm đến cách bảo quản:</strong> Đọc hướng dẫn giặt để giữ sản phẩm luôn sạch đẹp và bền lâu.</li>
+      </ul>
+
+      <h3>5. Khám phá những mẫu đồ ngủ nam tại shop</h3>
+      <p><a href="post.html?id=3" style="color:#1a73e8; text-decoration:underline; font-weight:600;">Đồ ngủ nam</a> cần một bộ đồ ngủ phù hợp không cần quá cầu kỳ. Chỉ cần có chất liệu dễ chịu, kiểu dáng vừa vặn và màu sắc yêu thích cũng đủ giúp bạn có những giây phút nghỉ ngơi thoải mái sau một ngày dài.</p>
+      <p>Nếu đang tìm kiếm đồ ngủ nam để sử dụng hằng ngày hoặc làm quà tặng cho người thân, bạn có thể tham khảo các sản phẩm tại shop để lựa chọn mẫu phù hợp.</p>
+      <p><strong>Khám phá ngay:</strong> <a href="shop.html?category=do-ngu-nam" style="color:#1a73e8; text-decoration:underline; font-weight:600;">Bộ sưu tập đồ ngủ nam tại shop.</a></p>
+      <p>Hy vọng những chia sẻ trên sẽ giúp bạn dễ dàng lựa chọn được bộ đồ ngủ nam phù hợp với phong cách và nhu cầu của mình. Chúc bạn luôn thoải mái và thư giãn trong từng khoảnh khắc nghỉ ngơi!</p>
+    `,
+    link: "post.html?id=4"
+  }
+];
+
+// ========== KẾT NỐI GOOGLE SHEETS ==========
+const SHEET_ID = '1B6NqoWE_2KxHWzzloduOZlwkj6CFMoPyYFZeEJK38Bg';
+const SHEET_TAB = 'Trang tính1';
+
+async function loadProductsFromSheet() {
+  try {
+    const url = `https://opensheet.elk.sh/${SHEET_ID}/${encodeURIComponent(SHEET_TAB)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Không tải được dữ liệu từ Sheet');
+    const rows = await res.json();
+
+    const products = rows
+      .filter(r => r.name && r.price)
+      .map((r, index) => ({
+        id: parseInt(r.id) || (index + 1),
+        name: r.name.trim(),
+        sku: r.sku || `TW-${index + 1}`,
+        category: (r.category || 'do-ngu-nu').trim(),
+        categoryName: (r.categoryName || CATEGORY_NAMES[r.category] || 'Đồ ngủ nữ').trim(),
+        price: parseInt(String(r.price).replace(/\D/g, '')) || 0,
+        comparePrice: r.comparePrice ? parseInt(String(r.comparePrice).replace(/\D/g, '')) : null,
+        description: r.description || '',
+        material: r.material || '',
+        care: r.care || '',
+        images: r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [],
+        colors: r.colors
+          ? r.colors.split(',').map((c, i, arr) => {
+              const name = c.trim();
+              const imgs = r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [];
+              const offset = imgs.length > arr.length ? 1 : 0;
+              const colorMap = {
+                'Trắng': '#FFFFFF',
+                'Đen': '#222222',
+                'Be': '#E8DFD0',
+                'Kem': '#F5F0E1',
+                'Tím': '#B39DDB',
+                'Hồng': '#F48FB1',
+                'Xanh': '#64B5F6',
+                'Xanh lá': '#81C784',
+                'Đỏ': '#E57373',
+                'Vàng': '#FFF176',
+                'Xám': '#9E9E9E',
+                'Nâu': '#8D6E63',
+                'Hồng Nhạt': '#F8C8DC',
+                'Hồng Đậm': '#E75480'
+              };
+              return {
+                name,
+                code: colorMap[name] || '#E8DFD0',
+                image: imgs[i + offset] || imgs[0] || '',
+                stock: { S: 10, M: 10, L: 10, XL: 10 }
+              };
+            })
+          : [{ name: 'Mặc định', code: '#E8DFD0', image: '', stock: { S: 10, M: 10, L: 10, XL: 10 } }],
+        sizes: r.sizes ? r.sizes.split(',').map(s => s.trim()).filter(Boolean) : ['S', 'M', 'L', 'XL'],
+        badge: r.badge ? r.badge.trim() : null,
+        featured: String(r.featured).toLowerCase() === 'true',
+        bestseller: String(r.bestseller).toLowerCase() === 'true',
+        newArrival: String(r.newArrival).toLowerCase() === 'true'
+      }));
+
+    if (products.length > 0) {
+      const oldData = localStorage.getItem('touchwt_products_v2');
+      const newData = JSON.stringify(products);
+      localStorage.setItem('touchwt_products_v2', newData);
+      if (!oldData || oldData === '[]') {
+        location.reload();
+      }
+      return products;
+    }
+  } catch (err) {
+    console.error('Lỗi tải Google Sheet:', err);
+  }
+  return null;
+}
+
+loadProductsFromSheet();
+
+const DEFAULT_USERS = [
+  {
+    id: 1,
+    name: "Admin Chính",
+    username: "admin",
+    password: "123",
+    role: "admin"
+  }
+];
+
+// ========== PRODUCTS ==========
+function getProducts() {
+  const stored = localStorage.getItem('touchwt_products_v2');
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return [];
+    }
+  }
+  return [];
+}
+
+function saveProducts(products) {
+  localStorage.setItem('touchwt_products_v2', JSON.stringify(products));
+}
+
+function getProductById(id) {
+  return getProducts().find(p => p.id === parseInt(id));
+}
+
+// ========== BLOG POSTS ==========
+function getPosts() {
+  const stored = localStorage.getItem('touchwt_posts');
+  if (stored) {
+    try {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch (e) {
+      return DEFAULT_POSTS;
+    }
+  }
+  localStorage.setItem('touchwt_posts', JSON.stringify(DEFAULT_POSTS));
+  return DEFAULT_POSTS;
+}
+
+function savePosts(posts) {
+  localStorage.setItem('touchwt_posts', JSON.stringify(posts));
+}
+
+// ========== ADMIN USERS ==========
+function getUsers() {
+  const stored = localStorage.getItem('touchwt_users');
+  if (stored) {
+    try {
+      return JSON.parse(stored);
+    } catch (e) {
+      return DEFAULT_USERS;
+    }
+  }
+  localStorage.setItem('touchwt_users', JSON.stringify(DEFAULT_USERS));
+  return DEFAULT_USERS;
+}
+
+function saveUsers(users) {
+  localStorage.setItem('touchwt_users', JSON.stringify(users));
+}
+
+// ========== UTILS ==========
+function formatPrice(price) {
+  return new Intl.NumberFormat('vi-VN').format(price) + '₫';
+}
+
+// Cart management
+function getCart() {
+  const cart = localStorage.getItem('danang_cart');
+  return cart ? JSON.parse(cart) : [];
+}
+
+function saveCart(cart) {
+  localStorage.setItem('danang_cart', JSON.stringify(cart));
+  updateCartCount();
+}
+
+function addToCart(productId, color, size, quantity = 1) {
+  const product = getProductById(productId);
+  if (!product) return false;
+
+  const cart = getCart();
+  const existing = cart.find(item =>
+    item.productId === productId && item.color === color && item.size === size
+  );
+
+  if (existing) {
+    existing.quantity += quantity;
+  } else {
+    cart.push({
+      productId,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      color,
+      size,
+      quantity,
+      sku: product.sku
+    });
+  }
+
+  saveCart(cart);
+  showToast('Đã thêm vào giỏ hàng!');
+  return true;
+}
+
+function updateCartItem(index, quantity) {
+  const cart = getCart();
+  if (quantity <= 0) {
+    cart.splice(index, 1);
+  } else {
+    cart[index].quantity = quantity;
+  }
+  saveCart(cart);
+}
+
+function removeFromCart(index) {
+  const cart = getCart();
+  cart.splice(index, 1);
+  saveCart(cart);
+}
+
+function getCartTotal() {
+  return getCart().reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+function updateCartCount() {
+  const count = getCart().reduce((sum, item) => sum + item.quantity, 0);
+  document.querySelectorAll('.cart-count').forEach(el => {
+    el.textContent = count;
+    el.style.display = count > 0 ? 'inline-flex' : 'none';
+  });
+}
+
+function showToast(message) {
+  let toast = document.querySelector('.toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.className = 'toast';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// Promo codes
+const PROMO_CODES = {
+  'DANANG10': { type: 'percent', value: 10, minOrder: 0 },
+  'GIAM50K': { type: 'fixed', value: 50000, minOrder: 500000 },
+  'FREESHIP': { type: 'shipping', value: 0, minOrder: 699000 }
+};
+
+function applyPromo(code, subtotal) {
+  const promo = PROMO_CODES[code.toUpperCase()];
+  if (!promo) return { valid: false, message: 'Mã không hợp lệ' };
+  if (subtotal < promo.minOrder) {
+    return { valid: false, message: `Đơn hàng tối thiểu ${formatPrice(promo.minOrder)}` };
+  }
+  let discount = 0;
+  if (promo.type === 'percent') discount = Math.round(subtotal * promo.value / 100);
+  else if (promo.type === 'fixed') discount = promo.value;
+  return { valid: true, discount, type: promo.type, message: 'Áp dụng thành công!' };
+}
