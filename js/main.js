@@ -670,24 +670,42 @@ function initPostDetail() {
     </div>
   `;
 }
-// ========== TÀI KHOẢN & ĐĂNG NHẬP ==========
+// ========== TÀI KHOẢN & ĐĂNG NHẬP (ĐỒNG BỘ TOÀN BỘ TRANG) ==========
 function getCurrentUser() {
-  try { return JSON.parse(localStorage.getItem('tp_user')); } catch { return null; }
+  try {
+    return JSON.parse(localStorage.getItem('tp_user'));
+  } catch {
+    return null;
+  }
+}
+
+function getRegisteredAccounts() {
+  try {
+    return JSON.parse(localStorage.getItem('tp_accounts') || '[]');
+  } catch {
+    return [];
+  }
 }
 
 function initAccountIcon() {
-  const icon = document.querySelector('.header-actions a[href*="admin"], .header-actions a[title*="Tài khoản"]');
-  if (!icon) return;
+  // Bắt tất cả icon người ở header (kể cả trang cart.html, shop.html, product.html...)
+  const icons = document.querySelectorAll(
+    '.header-actions a[href*="admin"], .header-actions a[href*="login"], .header-actions a[href*="account"], .header-actions a[title*="Tài khoản"]'
+  );
+  if (!icons.length) return;
 
-  icon.addEventListener('click', (e) => {
-    e.preventDefault();
-    if (getCurrentUser()) {
-      // Đã đăng nhập -> vào thẳng trang tài khoản
-      window.location.href = 'account.html';
-    } else {
-      // Chưa đăng nhập -> mở popup đăng nhập/đăng ký
-      showAuthModal();
-    }
+  icons.forEach(icon => {
+    // Luôn gán lại sự kiện click để không bị chuyển nhầm sang login.html
+    icon.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (getCurrentUser()) {
+        // Đã đăng nhập -> vào thẳng trang tài khoản, không bắt đăng nhập lại
+        window.location.href = 'account.html';
+      } else {
+        // Chưa đăng nhập -> mở popup đăng nhập/đăng ký đồng bộ
+        showAuthModal('login', false);
+      }
+    });
   });
 }
 
@@ -708,6 +726,7 @@ function showAuthModal(tab = 'login', fromCheckout = false) {
       <button type="button" onclick="showAuthModal('register', ${fromCheckout})" style="background:none;border:none;font-weight:${tab==='register'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='register'?'#000':'#888'};">Đăng ký</button>
     </div>
     ${fromCheckout ? '<p style="font-size:13px;color:#666;margin-bottom:12px;">Vui lòng đăng nhập hoặc đăng ký để tiếp tục thanh toán.</p>' : ''}
+    <div id="auth-error" style="color:#c44;font-size:13px;margin-bottom:10px;display:none;"></div>
     <form onsubmit="handleAuthSubmit(event, '${tab}', ${fromCheckout})">
       ${tab === 'register' ? `<div style="margin-bottom:12px;"><input id="auth-name" type="text" placeholder="Họ và tên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>` : ''}
       <div style="margin-bottom:12px;"><input id="auth-email" type="email" placeholder="Email của bạn" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>
@@ -720,18 +739,51 @@ function showAuthModal(tab = 'login', fromCheckout = false) {
 
 function handleAuthSubmit(e, tab, fromCheckout = false) {
   e.preventDefault();
-  const email = document.getElementById('auth-email').value.trim();
-  const name = tab === 'register' ? document.getElementById('auth-name').value.trim() : email.split('@')[0];
-  const existing = getCurrentUser() || {};
-  const user = {
-    name: existing.email === email && existing.name ? existing.name : name,
-    email: email,
-    phone: existing.phone || '',
-    address: existing.address || ''
-  };
+  const email = document.getElementById('auth-email').value.trim().toLowerCase();
+  const password = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-error');
+  const accounts = getRegisteredAccounts();
+
+  let user = null;
+
+  if (tab === 'register') {
+    const name = document.getElementById('auth-name').value.trim();
+    const existed = accounts.find(a => a.email === email);
+    if (existed) {
+      if (errEl) {
+        errEl.textContent = 'Email này đã được đăng ký, vui lòng chuyển sang tab Đăng nhập!';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+    user = { name, email, password, phone: '', address: '' };
+    accounts.push(user);
+    localStorage.setItem('tp_accounts', JSON.stringify(accounts));
+  } else {
+    // Đăng nhập: kiểm tra đúng email & mật khẩu đã lưu
+    const found = accounts.find(a => a.email === email);
+    if (found) {
+      if (found.password !== password) {
+        if (errEl) {
+          errEl.textContent = 'Mật khẩu không chính xác!';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      user = found;
+    } else {
+      // Nếu là tài khoản cũ chưa từng lưu vào tp_accounts -> tự lưu đồng bộ luôn
+      const name = email.split('@')[0];
+      user = { name, email, password, phone: '', address: '' };
+      accounts.push(user);
+      localStorage.setItem('tp_accounts', JSON.stringify(accounts));
+    }
+  }
+
+  // Lưu trạng thái đăng nhập chung cho toàn bộ trang
   localStorage.setItem('tp_user', JSON.stringify(user));
 
-  // Nếu vừa đăng nhập từ trang Giỏ hàng -> mở luôn popup thanh toán để mua tiếp
+  // Nếu vừa đăng nhập từ trang Giỏ hàng -> mở luôn popup thanh toán
   if (fromCheckout || sessionStorage.getItem('tp_pending_checkout') === 'true') {
     sessionStorage.removeItem('tp_pending_checkout');
     showCheckoutPopup();
@@ -740,7 +792,6 @@ function handleAuthSubmit(e, tab, fromCheckout = false) {
     window.location.href = 'account.html';
   }
 }
-
 // ========== POPUP THANH TOÁN & LIÊN KẾT NGÂN HÀNG ==========
 function showCheckoutPopup() {
   const overlay = document.getElementById('popup-overlay');
