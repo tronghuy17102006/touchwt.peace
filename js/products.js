@@ -40,10 +40,11 @@ async function loadProductsFromSheet() {
         material: r.material || '',
         care: r.care || '',
         images: r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [],
-       colors: r.colors
-          ? r.colors.split(',').map((c, i) => {
+      colors: r.colors
+          ? r.colors.split(',').map((c, i, arr) => {
               const name = c.trim();
               const imgs = r.images ? r.images.split(',').map(s => s.trim()).filter(Boolean) : [];
+              const offset = imgs.length > arr.length ? 1 : 0;
               const colorMap = {
                 'Trắng': '#FFFFFF',
                 'Đen': '#222222',
@@ -56,14 +57,14 @@ async function loadProductsFromSheet() {
                 'Đỏ': '#E57373',
                 'Vàng': '#FFF176',
                 'Xám': '#9E9E9E',
-                'Nâu': '#8D6E63'
-                'Hồng Nhạt': '#F8C8DC'
+                'Nâu': '#8D6E63',
+                'Hồng Nhạt': '#F8C8DC',
                 'Hồng Đậm': '#E75480'
               };
               return {
                 name,
                 code: colorMap[name] || '#E8DFD0',
-                image: imgs[i] || imgs[0] || '',
+                image: imgs[i + offset] || imgs[0] || '',
                 stock: { S: 10, M: 10, L: 10, XL: 10 }
               };
             })
