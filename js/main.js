@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initMobileMenu();
   initSearch();
   initPopups();
+  initAccountIcon();
 
   // Page-specific init
   const page = document.body.dataset.page;
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (page === 'cart') initCart();
   if (page === 'blog' || document.querySelector('.blog-grid')) initBlog();
   if (page === 'post') initPostDetail();
+  if (page === 'account') initAccountPage();
 });
 
 function initMobileMenu() {
@@ -441,10 +443,23 @@ function initCart() {
   const checkoutBtn = document.getElementById('checkout-btn');
   if (checkoutBtn) {
     checkoutBtn.addEventListener('click', () => {
-      if (!getCart().length) {
+     const cart = getCart();
+      if (!cart.length) {
         showToast('Giỏ hàng đang trống!');
         return;
       }
+      // Lưu đơn hàng vào tài khoản
+      const orders = JSON.parse(localStorage.getItem('tp_orders') || '[]');
+      const total = Math.max(0, getCartTotal() + (getCartTotal() >= 699000 ? 0 : 30000) - cartDiscount);
+      orders.unshift({
+        id: 'TP' + Date.now().toString().slice(-6),
+        date: new Date().toLocaleDateString('vi-VN'),
+        status: 'da-dat',
+        items: cart,
+        total: total
+      });
+      localStorage.setItem('tp_orders', JSON.stringify(orders));
+
       alert('Đặt hàng thành công! Cảm ơn bạn đã mua sắm tại touchwt.peace.');
       saveCart([]);
       cartDiscount = 0;
@@ -663,4 +678,150 @@ function initPostDetail() {
       <a href="shop.html" class="btn btn-primary">Xem tất cả sản phẩm</a>
     </div>
   `;
+}
+// ========== TÀI KHOẢN & ĐĂNG NHẬP ==========
+function getCurrentUser() {
+  try { return JSON.parse(localStorage.getItem('tp_user')); } catch { return null; }
+}
+
+function initAccountIcon() {
+  const icon = document.querySelector('.header-actions a[href*="admin"], .header-actions a[title*="Tài khoản"]');
+  if (!icon) return;
+
+  icon.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (getCurrentUser()) {
+      // Đã đăng nhập -> vào thẳng trang tài khoản
+      window.location.href = 'account.html';
+    } else {
+      // Chưa đăng nhập -> mở popup đăng nhập/đăng ký
+      showAuthModal();
+    }
+  });
+}
+
+function showAuthModal(tab = 'login') {
+  let overlay = document.getElementById('popup-overlay');
+  let content = document.getElementById('popup-content');
+  if (!overlay || !content) return;
+
+  content.style.maxWidth = '400px';
+  content.style.padding = '28px';
+  content.style.background = '#fff';
+  content.innerHTML = `
+    <button type="button" class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:24px;cursor:pointer;">&times;</button>
+    <div style="display:flex;gap:12px;margin-bottom:20px;border-bottom:1px solid #eee;padding-bottom:10px;">
+      <button type="button" onclick="showAuthModal('login')" style="background:none;border:none;font-weight:${tab==='login'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='login'?'#000':'#888'};">Đăng nhập</button>
+      <button type="button" onclick="showAuthModal('register')" style="background:none;border:none;font-weight:${tab==='register'?'700':'400'};font-size:16px;cursor:pointer;color:${tab==='register'?'#000':'#888'};">Đăng ký</button>
+    </div>
+    <form onsubmit="handleAuthSubmit(event, '${tab}')">
+      ${tab === 'register' ? `<div style="margin-bottom:12px;"><input id="auth-name" type="text" placeholder="Họ và tên" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>` : ''}
+      <div style="margin-bottom:12px;"><input id="auth-email" type="email" placeholder="Email của bạn" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>
+      <div style="margin-bottom:16px;"><input id="auth-pass" type="password" placeholder="Mật khẩu" required style="width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">${tab === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</button>
+    </form>
+  `;
+  overlay.classList.add('show');
+}
+
+function handleAuthSubmit(e, tab) {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  const name = tab === 'register' ? document.getElementById('auth-name').value.trim() : email.split('@')[0];
+  const existing = getCurrentUser() || {};
+  const user = {
+    name: existing.email === email && existing.name ? existing.name : name,
+    email: email,
+    phone: existing.phone || '',
+    address: existing.address || ''
+  };
+  localStorage.setItem('tp_user', JSON.stringify(user));
+  document.getElementById('popup-overlay').classList.remove('show');
+  window.location.href = 'account.html';
+}
+
+function initAccountPage() {
+  const user = getCurrentUser();
+  if (!user) {
+    window.location.href = 'index.html';
+    return;
+  }
+  document.getElementById('acc-name-display').textContent = user.name;
+  document.getElementById('acc-email-display').textContent = user.email;
+  document.getElementById('acc-avatar').textContent = (user.name || 'U')[0].toUpperCase();
+
+  document.getElementById('prof-name').value = user.name || '';
+  document.getElementById('prof-email').value = user.email || '';
+  document.getElementById('prof-phone').value = user.phone || '';
+  document.getElementById('prof-address').value = user.address || '';
+
+  filterOrders('da-dat');
+}
+
+function switchAccountSection(sec) {
+  document.querySelectorAll('.account-nav button[data-section]').forEach(b => b.classList.toggle('active', b.dataset.section === sec));
+  document.getElementById('section-orders').style.display = sec === 'orders' ? 'block' : 'none';
+  document.getElementById('section-profile').style.display = sec === 'profile' ? 'block' : 'none';
+}
+
+function filterOrders(status) {
+  document.querySelectorAll('.order-tab').forEach(b => b.classList.toggle('active', b.dataset.status === status));
+  const list = document.getElementById('orders-list');
+  const orders = JSON.parse(localStorage.getItem('tp_orders') || '[]').filter(o => o.status === status);
+
+  const labels = {
+    'da-dat': 'Đã đặt',
+    'dang-giao': 'Đang giao',
+    'da-giao': 'Đã giao',
+    'da-nhan': 'Đã nhận hàng',
+    'tra-hang': 'Trả hàng & hoàn tiền'
+  };
+
+  if (!orders.length) {
+    list.innerHTML = `<p style="color:#888;text-align:center;padding:32px 0;">Chưa có đơn hàng nào ở mục "${labels[status]}".</p>`;
+    return;
+  }
+
+  list.innerHTML = orders.map(o => `
+    <div class="order-card">
+      <div class="order-card-head">
+        <span>Mã đơn: #${o.id} · ${o.date}</span>
+        <span class="order-status">${labels[o.status]}</span>
+      </div>
+      ${o.items.map(it => `
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:8px;">
+          <img src="${it.image}" style="width:48px;height:48px;object-fit:cover;border-radius:6px;">
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:500;">${it.name}</div>
+            <div style="font-size:12px;color:#777;">${it.color} · Size ${it.size} × ${it.quantity}</div>
+          </div>
+          <div style="font-size:14px;font-weight:600;">${formatPrice(it.price * it.quantity)}</div>
+        </div>
+      `).join('')}
+      <div style="text-align:right;border-top:1px solid #f0f0f0;padding-top:10px;margin-top:8px;">
+        Tổng tiền: <strong>${formatPrice(o.total)}</strong>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveUserProfile(e) {
+  e.preventDefault();
+  const user = {
+    name: document.getElementById('prof-name').value.trim(),
+    email: document.getElementById('prof-email').value.trim(),
+    phone: document.getElementById('prof-phone').value.trim(),
+    address: document.getElementById('prof-address').value.trim()
+  };
+  localStorage.setItem('tp_user', JSON.stringify(user));
+  document.getElementById('acc-name-display').textContent = user.name;
+  document.getElementById('acc-email-display').textContent = user.email;
+  document.getElementById('acc-avatar').textContent = (user.name || 'U')[0].toUpperCase();
+  document.getElementById('prof-msg').textContent = 'Đã lưu thông tin!';
+  setTimeout(() => { document.getElementById('prof-msg').textContent = ''; }, 2500);
+}
+
+function logoutUser() {
+  localStorage.removeItem('tp_user');
+  window.location.href = 'index.html';
 }
