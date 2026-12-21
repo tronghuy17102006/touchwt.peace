@@ -615,3 +615,26 @@ function showSizeGuide() {
   `;
   overlay.classList.add('show');
 }
+// ========== POPUP TỰ ĐỘNG HIỆN 1 LẦN KHI VÀO WEB ==========
+function showWelcomePopup() {
+  if (document.body.dataset.page !== 'home') return;
+  if (sessionStorage.getItem('welcome_popup_shown')) return;
+
+  const overlay = document.getElementById('popup-overlay');
+  const content = document.getElementById('popup-content');
+  if (!overlay || !content) return;
+
+  content.style.maxWidth = '500px';
+  content.style.padding = '0';
+  content.style.background = 'transparent';
+  content.style.position = 'relative';
+  content.innerHTML = `
+    <button class="popup-close" onclick="document.getElementById('popup-overlay').classList.remove('show')" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; cursor: pointer; z-index: 10;">&times;</button>
+    <a href="shop.html">
+      <img src="images/pop-up.webp" alt="Khuyến mãi touchwt.peace" style="width: 100%; height: auto; border-radius: 10px; display: block;">
+    </a>
+  `;
+
+  overlay.classList.add('show');
+  sessionStorage.setItem('welcome_popup_shown', 'true');
+}
