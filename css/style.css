@@ -1493,3 +1493,10 @@ img {
   position: relative;
   z-index: 20;
 }
+/* Chuyển font trang bài viết & chi tiết bài viết sang Times New Roman */
+body[data-page="blog"],
+body[data-page="post"],
+body[data-page="blog"] *,
+body[data-page="post"] * {
+  font-family: "Times New Roman", Times, serif !important;
+}
