@@ -1104,3 +1104,130 @@ function logoutUser() {
   localStorage.removeItem('tp_user');
   window.location.href = 'index.html';
 }
+/* ===== CHATBOX TRỰC TIẾP (touchwt.peace) ===== */
+(function () {
+  const STORAGE_KEY = 'tp_chatbox_messages';
+
+  function initChatbox() {
+    if (document.getElementById('tp-chat-toggle')) return;
+
+    const chatHTML = `
+      <button id="tp-chat-toggle" aria-label="Mở hộp thoại chat" title="Nhắn tin cho shop">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
+        </svg>
+      </button>
+
+      <div id="tp-chat-box">
+        <div class="tp-chat-header">
+          <div class="tp-chat-header-info">
+            <strong>touchwt.peace</strong>
+            <span>Nhân viên hỗ trợ • 8:00 – 23:00</span>
+          </div>
+          <button id="tp-chat-close" aria-label="Đóng chat">&times;</button>
+        </div>
+
+        <div class="tp-chat-messages" id="tp-chat-messages"></div>
+
+        <form class="tp-chat-input-area" id="tp-chat-form">
+          <input type="text" id="tp-chat-input" placeholder="Nhập tin nhắn..." autocomplete="off">
+          <button type="submit" id="tp-chat-send" aria-label="Gửi">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </form>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', chatHTML);
+
+    const toggleBtn = document.getElementById('tp-chat-toggle');
+    const chatBox = document.getElementById('tp-chat-box');
+    const closeBtn = document.getElementById('tp-chat-close');
+    const messagesEl = document.getElementById('tp-chat-messages');
+    const form = document.getElementById('tp-chat-form');
+    const input = document.getElementById('tp-chat-input');
+
+    function getMessages() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.length) return saved;
+      } catch {}
+      return [
+        {
+          sender: 'shop',
+          text: 'Chào bạn! Bạn cần touchwt.peace hỗ trợ gì cứ nhắn vào đây nhé.',
+          time: getCurrentTime()
+        }
+      ];
+    }
+
+    function saveMessages(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderMessages() {
+      const list = getMessages();
+      messagesEl.innerHTML = list.map(m => `
+        <div class="tp-msg ${m.sender}">
+          <div>${m.text}</div>
+          <span class="tp-msg-time">${m.time || ''}</span>
+        </div>
+      `).join('');
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      chatBox.classList.toggle('open');
+      if (chatBox.classList.contains('open')) {
+        renderMessages();
+        input.focus();
+      }
+    });
+
+    closeBtn.addEventListener('click', () => {
+      chatBox.classList.remove('open');
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      const list = getMessages();
+      list.push({
+        sender: 'user',
+        text: escapeHTML(text),
+        time: getCurrentTime()
+      });
+      saveMessages(list);
+      input.value = '';
+      renderMessages();
+    });
+
+    renderMessages();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initChatbox);
+  } else {
+    initChatbox();
+  }
+})();
